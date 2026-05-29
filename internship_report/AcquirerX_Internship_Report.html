@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Industrial Internship Report — Valesh Chandrakar (12207909)</title>
+<style>
+  :root{
+    --navy:#142140; --navy2:#1e305c; --orange:#f05522; --gold:#c8861a;
+    --ink:#1c2433; --muted:#5b6680; --line:#d7deea; --card:#f4f6fb; --green:#2f9e63;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{font-family:"Segoe UI",Calibri,Arial,sans-serif;color:var(--ink);background:#9aa3b5;font-size:11pt;line-height:1.55;}
+  .toolbar{position:fixed;top:14px;right:14px;z-index:999;display:flex;gap:8px;}
+  .toolbar button{background:var(--orange);color:#fff;border:none;padding:10px 16px;border-radius:8px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25);}
+  .toolbar button.alt{background:var(--navy2);}
+
+  /* A4 page */
+  .page{width:210mm;min-height:297mm;background:#fff;margin:14px auto;padding:22mm 20mm 20mm 22mm;
+        box-shadow:0 6px 26px rgba(0,0,0,.35);position:relative;overflow:hidden;}
+  .page .pgnum{position:absolute;bottom:12mm;right:20mm;font-size:9pt;color:var(--muted);}
+  .page .pgfoot{position:absolute;bottom:12mm;left:22mm;font-size:9pt;color:var(--muted);}
+  .page .pghair{position:absolute;bottom:17mm;left:22mm;right:20mm;border-top:1px solid var(--line);}
+
+  h1,h2,h3{color:var(--navy);margin:0 0 8px;}
+  h2.chap{font-size:21pt;border-bottom:3px solid var(--orange);padding-bottom:6px;margin:0 0 14px;}
+  h2.chap .cn{color:var(--orange);}
+  h3{font-size:13.5pt;color:var(--navy2);margin:16px 0 6px;}
+  p{margin:0 0 9px;text-align:justify;}
+  ul{margin:4px 0 10px;padding-left:20px;}
+  li{margin:4px 0;}
+  .lead{color:var(--muted);font-size:11.5pt;}
+  b,strong{color:var(--ink);}
+
+  .kicker{color:var(--gold);font-weight:700;letter-spacing:1px;font-size:10pt;text-transform:uppercase;}
+
+  table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:10pt;}
+  th{background:var(--navy);color:#fff;text-align:left;padding:8px 10px;font-size:9.5pt;}
+  td{border:1px solid var(--line);padding:7px 10px;vertical-align:top;}
+  tr:nth-child(even) td{background:var(--card);}
+  td.c{text-align:center;white-space:nowrap;}
+  .tag{display:inline-block;background:var(--navy2);color:#fff;border-radius:4px;padding:2px 8px;font-size:8.5pt;font-weight:700;margin:2px 3px 2px 0;}
+  .tag.o{background:var(--orange);} .tag.g{background:var(--green);} .tag.d{background:#3a4a78;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  .card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--orange);border-radius:8px;padding:12px 14px;}
+  .card h4{margin:0 0 5px;color:var(--navy);font-size:11.5pt;}
+  .card p{margin:0;font-size:10pt;color:var(--muted);}
+  .stat{background:var(--navy);color:#fff;border-radius:10px;padding:16px;text-align:center;}
+  .stat .big{font-size:26pt;font-weight:800;color:#f4a01f;line-height:1;}
+  .stat .lbl{font-size:9pt;color:#cdd6ea;margin-top:6px;text-transform:uppercase;letter-spacing:.5px;}
+  .note{background:#fff7ee;border:1px solid #f0c89a;border-left:4px solid var(--orange);border-radius:8px;padding:10px 14px;font-size:10pt;}
+
+  /* Cover */
+  .cover{background:linear-gradient(160deg,#142140 0%,#1e305c 60%,#243763 100%);color:#fff;
+         padding:0;display:flex;flex-direction:column;}
+  .cover .bar{height:10mm;background:var(--orange);}
+  .cover .inner{flex:1;padding:16mm 20mm;display:flex;flex-direction:column;}
+  .logo-emblem{width:130px;height:130px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 8px 24px rgba(0,0,0,.4);}
+  .logo-inner{width:118px;height:118px;border-radius:50%;background:var(--navy);border:3px solid #f4a01f;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;}
+  .logo-inner .lpu{font-size:30pt;font-weight:800;letter-spacing:2px;line-height:1;}
+  .logo-inner .full{font-size:5.4pt;color:#f4a01f;font-weight:700;text-align:center;margin-top:4px;letter-spacing:.5px;line-height:1.2;}
+  .cover .uni{text-align:center;margin-top:14px;}
+  .cover .uni .n{font-size:17pt;font-weight:800;letter-spacing:.5px;}
+  .cover .uni .loc{font-size:11pt;color:#cdd6ea;}
+  .cover .rule{height:3px;width:90px;background:var(--orange);margin:26px auto;}
+  .cover .rtitle{text-align:center;color:#f4a01f;font-weight:700;letter-spacing:3px;font-size:12pt;}
+  .cover .maintitle{text-align:center;font-size:30pt;font-weight:800;margin:8px 0 4px;line-height:1.1;}
+  .cover .sub{text-align:center;font-size:13pt;color:#e5ebf6;}
+  .cover .prog{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:16px 22px;margin:auto auto 0;width:100%;}
+  .cover .prog table{margin:0;font-size:10.5pt;}
+  .cover .prog td{border:none;padding:5px 8px;color:#e5ebf6;background:none;}
+  .cover .prog td.k{color:#9fb0d4;width:42%;}
+  .cover .submit{display:flex;justify-content:space-between;gap:20px;margin-top:18px;}
+  .cover .submit .box{flex:1;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:12px 16px;}
+  .cover .submit .box .h{color:#f4a01f;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+  .cover .submit .box .v{font-size:12.5pt;font-weight:700;}
+  .cover .submit .box .vv{font-size:10pt;color:#cdd6ea;}
+
+  /* TOC */
+  .toc-row{display:flex;align-items:center;padding:9px 0;border-bottom:1px dotted var(--line);font-size:11pt;}
+  .toc-row .num{width:34px;color:var(--orange);font-weight:800;}
+  .toc-row .ttl{flex:1;font-weight:600;color:var(--ink);}
+  .toc-row .pg{color:var(--muted);font-weight:700;}
+  .toc-row.sub .ttl{font-weight:500;color:var(--muted);padding-left:34px;}
+
+  .sig{display:flex;justify-content:space-between;margin-top:60px;}
+  .sig .s{text-align:center;width:40%;}
+  .sig .line{border-top:1px solid var(--ink);margin-bottom:6px;}
+
+  @media print{
+    body{background:#fff;}
+    .toolbar{display:none;}
+    .page{margin:0;box-shadow:none;width:auto;min-height:auto;page-break-after:always;}
+    .page:last-child{page-break-after:auto;}
+    @page{size:A4;margin:0;}
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <button onclick="window.print()">⤓ Save as PDF</button>
+</div>
+
+<!-- ============ COVER ============ -->
+<section class="page cover" style="padding:0;">
+  <div class="bar"></div>
+  <div class="inner">
+    <div class="logo-emblem"><div class="logo-inner">
+        <div class="lpu">LPU</div>
+        <div class="full">LOVELY<br>PROFESSIONAL<br>UNIVERSITY</div>
+    </div></div>
+    <div class="uni">
+      <div class="n">Lovely Professional University</div>
+      <div class="loc">Jalandhar, Punjab, India</div>
+    </div>
+    <div class="rule"></div>
+    <div class="rtitle">INDUSTRIAL INTERNSHIP REPORT</div>
+    <div class="maintitle">Full-Stack Software Engineering Internship</div>
+    <div class="sub">IDE Java FSE – React (Stage 2 Plus) &middot; GenC DevLed Skilling Program</div>
+    <div class="sub" style="color:#f4a01f;font-weight:700;margin-top:6px;">Capstone Project: AcquirerX – Payment Acquiring Platform</div>
+
+    <div class="prog">
+      <table>
+        <tr><td class="k">Organization</td><td>Cognizant Technology Solutions</td></tr>
+        <tr><td class="k">Training Track</td><td>IDE Java FSE – React (Stage 2 Plus)</td></tr>
+        <tr><td class="k">Program Duration</td><td>14.24 Weeks &middot; 5 Agile Sprints</td></tr>
+        <tr><td class="k">Technologies</td><td>Java 21, Spring Boot, Microservices, React, Docker, AWS</td></tr>
+      </table>
+    </div>
+
+    <div class="submit">
+      <div class="box">
+        <div class="h">Submitted By</div>
+        <div class="v">Valesh Chandrakar</div>
+        <div class="vv">Registration No. 12207909</div>
+      </div>
+      <div class="box">
+        <div class="h">Submitted To</div>
+        <div class="v">Lovely Professional University</div>
+        <div class="vv">Department of Computer Science &amp; Engineering</div>
+      </div>
+    </div>
+  </div>
+  <div class="bar"></div>
+</section>
+
+<!-- ============ DECLARATION ============ -->
+<section class="page">
+  <span class="kicker">Preliminary</span>
+  <h2 class="chap">Declaration</h2>
+  <p>I, <b>Valesh Chandrakar</b>, bearing Registration Number <b>12207909</b>, a student of Lovely Professional University, Jalandhar, Punjab, hereby declare that the internship report titled <b>"Full-Stack Software Engineering Internship — IDE Java FSE – React (Stage 2 Plus)"</b> is an authentic record of the industrial training undertaken by me under the Cognizant GenC DevLed Skilling Program.</p>
+  <p>The work presented in this report, including the capstone project <b>AcquirerX</b>, was carried out by me during the internship period and has not been submitted to any other university or institution for the award of any degree or diploma. All sources of information and learning materials referred to during the program have been duly acknowledged.</p>
+  <div class="sig">
+    <div class="s"><div class="line"></div>Date &amp; Place</div>
+    <div class="s"><div class="line"></div>Valesh Chandrakar<br><span style="color:var(--muted);font-size:10pt;">Reg. No. 12207909</span></div>
+  </div>
+
+  <h2 class="chap" style="margin-top:46px;">Acknowledgement</h2>
+  <p>I express my sincere gratitude to <b>Lovely Professional University</b> for providing me the opportunity to undertake this industrial internship as part of my academic curriculum. I am thankful to <b>Cognizant Technology Solutions</b> and the <b>GenC DevLed Skilling</b> team for designing an immersive, delivery-focused program.</p>
+  <p>I extend my appreciation to the Subject Matter Experts (SMEs) and mentors who conducted classroom sessions, guided hands-on exercises and evaluations, and to my faculty and peers at LPU for their continuous support throughout the program.</p>
+
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">i</div>
+</section>
+
+<!-- ============ CERTIFICATE ============ -->
+<section class="page">
+  <span class="kicker">Preliminary</span>
+  <h2 class="chap">Internship Certificate</h2>
+  <p class="lead">This is to certify that the following candidate has successfully completed the industrial internship program described below.</p>
+  <div style="border:2px solid var(--gold);border-radius:12px;padding:26px 30px;margin-top:14px;background:var(--card);">
+    <table style="font-size:11pt;">
+      <tr><td class="k" style="width:38%;color:var(--muted);border:none;"><b>Candidate Name</b></td><td style="border:none;">Valesh Chandrakar</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>Registration Number</b></td><td style="border:none;">12207909</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>University</b></td><td style="border:none;">Lovely Professional University, Jalandhar, Punjab</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>Program</b></td><td style="border:none;">IDE Java FSE – React (Stage 2 Plus) — GenC DevLed Skilling</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>Organization</b></td><td style="border:none;">Cognizant Technology Solutions</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>Duration</b></td><td style="border:none;">14.24 Weeks (5 Agile Sprints)</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>Capstone Project</b></td><td style="border:none;">AcquirerX — Payment Acquiring Platform</td></tr>
+      <tr><td style="border:none;color:var(--muted);"><b>Evaluation Outcome</b></td><td style="border:none;"><span class="tag g">Interim: Green</span> <span class="tag g">Final: Green</span></td></tr>
+    </table>
+  </div>
+  <div class="note" style="margin-top:18px;">This page is provided as a placeholder for the official internship completion certificate / letter issued by the organization. Replace or attach the signed certificate as required by the university submission guidelines.</div>
+  <div class="sig" style="margin-top:70px;">
+    <div class="s"><div class="line"></div>Industry Mentor / SME</div>
+    <div class="s"><div class="line"></div>Faculty Coordinator, LPU</div>
+  </div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">ii</div>
+</section>
+
+<!-- ============ TABLE OF CONTENTS ============ -->
+<section class="page">
+  <span class="kicker">Index</span>
+  <h2 class="chap">Table of Contents</h2>
+  <div class="toc-row"><div class="num">1</div><div class="ttl">Introduction &amp; Objectives</div><div class="pg">1</div></div>
+  <div class="toc-row"><div class="num">2</div><div class="ttl">About the Organization</div><div class="pg">2</div></div>
+  <div class="toc-row"><div class="num">3</div><div class="ttl">Internship Program Overview</div><div class="pg">3</div></div>
+  <div class="toc-row"><div class="num">4</div><div class="ttl">DevLed Skilling Methodology</div><div class="pg">4</div></div>
+  <div class="toc-row"><div class="num">5</div><div class="ttl">Agile Training Structure (5 Sprints)</div><div class="pg">5</div></div>
+  <div class="toc-row"><div class="num">6</div><div class="ttl">Sprint-wise Work &amp; Learning</div><div class="pg">6</div></div>
+  <div class="toc-row sub"><div class="num"></div><div class="ttl">6.1 Sprint 1 — Backend &amp; Data Foundations</div><div class="pg">6</div></div>
+  <div class="toc-row sub"><div class="num"></div><div class="ttl">6.2 Sprint 2 — API Development &amp; Testing</div><div class="pg">7</div></div>
+  <div class="toc-row sub"><div class="num"></div><div class="ttl">6.3 Sprint 3 — Microservices &amp; Containerization</div><div class="pg">8</div></div>
+  <div class="toc-row sub"><div class="num"></div><div class="ttl">6.4 Sprint 4 — Advanced UI Development</div><div class="pg">9</div></div>
+  <div class="toc-row sub"><div class="num"></div><div class="ttl">6.5 Sprint 5 — DevOps, Cloud &amp; Code Quality</div><div class="pg">10</div></div>
+  <div class="toc-row"><div class="num">7</div><div class="ttl">Capstone Project — AcquirerX</div><div class="pg">11</div></div>
+  <div class="toc-row"><div class="num">8</div><div class="ttl">System Architecture &amp; Microservices</div><div class="pg">12</div></div>
+  <div class="toc-row"><div class="num">9</div><div class="ttl">Technology Stack</div><div class="pg">14</div></div>
+  <div class="toc-row"><div class="num">10</div><div class="ttl">Agile Ceremonies &amp; Evaluation Framework</div><div class="pg">15</div></div>
+  <div class="toc-row"><div class="num">11</div><div class="ttl">Learning Outcomes &amp; Conclusion</div><div class="pg">16</div></div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">iii</div>
+</section>
+
+<!-- ============ CH 1 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 01</span>
+  <h2 class="chap"><span class="cn">1.</span> Introduction &amp; Objectives</h2>
+  <p>This report documents the industrial internship completed as part of my academic program at Lovely Professional University. The internship was undertaken under the <b>Cognizant GenC DevLed Skilling Program</b> on the <b>"IDE Java FSE – React (Stage 2 Plus)"</b> track — a 14.24-week immersive, project-based program designed to build full-stack engineering capabilities through a blend of self-learning, hands-on exercises, agile ceremonies, classroom sessions and a capstone project.</p>
+  <p>Unlike traditional training, the DevLed model immerses participants in an agile, collaborative and delivery-focused environment from day one, mirroring the exact conditions of live customer projects. The program culminates in the design and delivery of an end-to-end capstone application — for which I built <b>AcquirerX</b>, a microservices-based payment acquiring platform.</p>
+
+  <h3>1.1 Objectives</h3>
+  <ul>
+    <li>Build production-grade full-stack engineering skills across backend, frontend and DevOps.</li>
+    <li>Apply Agile/Scrum practices in a simulated real-world delivery environment.</li>
+    <li>Learn and integrate modern frameworks — Spring Boot, Spring Cloud, React and Docker.</li>
+    <li>Design, implement, test and deploy an end-to-end capstone project.</li>
+    <li>Achieve day-one billability through outcome-driven, hands-on learning.</li>
+  </ul>
+
+  <h3>1.2 At a Glance</h3>
+  <div class="grid3" style="margin-top:6px;">
+    <div class="stat"><div class="big">14.24</div><div class="lbl">Weeks Duration</div></div>
+    <div class="stat"><div class="big">5</div><div class="lbl">Agile Sprints</div></div>
+    <div class="stat"><div class="big">9</div><div class="lbl">Microservices Built</div></div>
+  </div>
+  <div class="grid3" style="margin-top:12px;">
+    <div class="stat"><div class="big">20+</div><div class="lbl">Tools &amp; Frameworks</div></div>
+    <div class="stat"><div class="big">6</div><div class="lbl">RBAC Roles</div></div>
+    <div class="stat"><div class="big">7</div><div class="lbl">MySQL Schemas</div></div>
+  </div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">1</div>
+</section>
+
+<!-- ============ CH 2 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 02</span>
+  <h2 class="chap"><span class="cn">2.</span> About the Organization</h2>
+  <h3>2.1 Cognizant Technology Solutions</h3>
+  <p>Cognizant is a leading multinational information technology services and consulting company that delivers digital engineering, consulting, technology and operations services to clients across the globe. As part of its talent development strategy, Cognizant runs the <b>GenC (Generation Cognizant)</b> program to transform fresh engineering graduates into industry-ready professionals.</p>
+
+  <h3>2.2 GenC DevLed Skilling Program</h3>
+  <p>The DevLed Skilling Program is a transformative, project-based training initiative designed to simulate a real-world software development environment. Participants work in agile teams, attend ceremonies and follow sprint cycles just like in actual delivery projects.</p>
+  <div class="grid2">
+    <div class="card"><h4>Real-World Simulation</h4><p>Agile teams, ceremonies and sprint cycles modelled on live customer projects.</p></div>
+    <div class="card"><h4>End-to-End Exposure</h4><p>UI, backend services, testing, logging and DevOps — the full software lifecycle.</p></div>
+    <div class="card"><h4>Customer-Centric Mindset</h4><p>Delivering value to stakeholders with ownership and accountability.</p></div>
+    <div class="card"><h4>Day-One Billability</h4><p>Graduates ready to contribute to real projects immediately.</p></div>
+  </div>
+
+  <h3>2.3 Training Track</h3>
+  <p>The <b>IDE Java FSE – React (Stage 2 Plus)</b> track focuses on full-stack engineering using Java and the Spring ecosystem on the backend, a React single-page application on the frontend, and containerization, code quality and cloud/DevOps fundamentals to round out the delivery lifecycle.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">2</div>
+</section>
+
+<!-- ============ CH 3 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 03</span>
+  <h2 class="chap"><span class="cn">3.</span> Internship Program Overview</h2>
+  <p>The program is delivered through five integrated learning components, all hosted on the <b>GenC Learn</b> platform and reinforced through daily classroom sessions.</p>
+  <table>
+    <tr><th style="width:28%;">Component</th><th>Description</th></tr>
+    <tr><td><b>Self-Paced Learning</b></td><td>Curated e-learning, videos, readings and quizzes mapped to each sprint's technical scope.</td></tr>
+    <tr><td><b>Hands-On Exercises</b></td><td>Mandatory coding challenges and an Integrated Capability Test for each sprint.</td></tr>
+    <tr><td><b>Classroom Sessions</b></td><td>Daily SME-led sessions for concept reinforcement, Q&amp;A and live coding (attendance mandatory).</td></tr>
+    <tr><td><b>Agile Ceremonies</b></td><td>Daily stand-ups, sprint planning, reviews and retrospectives.</td></tr>
+    <tr><td><b>Capstone Project (IDP)</b></td><td>An Integrated Development Project carried across all five sprints — team-based, full-stack delivery.</td></tr>
+  </table>
+
+  <h3>3.1 Completion Criteria</h3>
+  <ul>
+    <li>Complete all self-learning modules and submit mandatory hands-on exercises.</li>
+    <li>Participate in all agile ceremonies and attend classroom sessions.</li>
+    <li>Clear the Interim and Final evaluations (RAG: Green expected).</li>
+    <li>Successfully deliver the capstone project.</li>
+    <li>Clear the Final HackerRank assessment.</li>
+  </ul>
+  <div class="note">A central principle of the program is that learning is <b>outcome-driven</b> — every module is reinforced by building a real feature in the capstone, rather than studying concepts in isolation.</div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">3</div>
+</section>
+
+<!-- ============ CH 4 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 04</span>
+  <h2 class="chap"><span class="cn">4.</span> DevLed Skilling Methodology</h2>
+  <p>The DevLed methodology replaces passive, lecture-based training with an active, delivery-style experience. Each participant operates as a developer in an agile team, taking a feature from requirement to working software within a sprint.</p>
+  <h3>4.1 Why DevLed?</h3>
+  <div class="grid2">
+    <div class="card"><h4>Real-World Simulation</h4><p>Work in agile teams, attend ceremonies and follow sprint cycles exactly like a live customer project.</p></div>
+    <div class="card"><h4>End-to-End Exposure</h4><p>From UI development to backend services, testing, logging and DevOps — the complete lifecycle.</p></div>
+    <div class="card"><h4>Customer-Centric Mindset</h4><p>The training emphasises delivering value to stakeholders, fostering ownership and accountability.</p></div>
+    <div class="card"><h4>Hands-On Learning</h4><p>Guided exercises, classroom sessions and the capstone make learning deeply practical.</p></div>
+  </div>
+  <h3>4.2 Daily Rhythm</h3>
+  <p>A typical day combined <b>Conceptual Facilitation</b> (SME-led concept sessions), <b>Self-Learning</b> (curated modules), <b>Guided Hands-On</b> labs and dedicated <b>Project</b> time on the capstone, anchored by a <b>Daily Scrum Call</b>. Mentor and Leader Connect sessions bridged technical skills with real business context.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">4</div>
+</section>
+
+<!-- ============ CH 5 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 05</span>
+  <h2 class="chap"><span class="cn">5.</span> Agile Training Structure (5 Sprints)</h2>
+  <p>The 14.24-week program is organized into five agile sprints, each building on the previous to progress from backend foundations to a fully deployed full-stack application.</p>
+  <table>
+    <tr><th>Sprint</th><th class="c">Duration</th><th>Phase</th><th>Key Modules</th></tr>
+    <tr><td><b>Sprint 1</b></td><td class="c">3.02 wk</td><td>Backend &amp; Data Foundations</td><td>Agile, Jira, Git, DSA, Design Patterns, Spring Core &amp; Maven, Spring Data JPA + Hibernate</td></tr>
+    <tr><td><b>Sprint 2</b></td><td class="c">2.40 wk</td><td>API Development &amp; Testing</td><td>Spring REST (Boot 3), Backend Debugging, TDD with JUnit &amp; Mockito, SLF4J, Lombok</td></tr>
+    <tr><td><b>Sprint 3</b></td><td class="c">1.91 wk</td><td>Microservices &amp; Containerization</td><td>Microservices with Spring Boot 3 &amp; Spring Cloud, Docker</td></tr>
+    <tr><td><b>Sprint 4</b></td><td class="c">2.51 wk</td><td>Advanced UI Development</td><td>Node.js, TypeScript, Bootstrap 5, React, Front-end Debugging</td></tr>
+    <tr><td><b>Sprint 5</b></td><td class="c">2.00 wk</td><td>DevOps, Cloud &amp; Code Quality</td><td>Code Quality Standards, SonarQube, Cloud &amp; DevOps with AWS</td></tr>
+  </table>
+  <h3>5.1 Evaluation Checkpoints</h3>
+  <p>Two formal one-on-one evaluations by BU SMEs track progress: an <b>Interim Evaluation</b> after Sprint 2 (around Week 8) and a <b>Final Evaluation</b> at the end of Sprint 5 (Week 14), both graded on the RAG (Red–Amber–Green) scale, with Green expected for successful completion.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">5</div>
+</section>
+
+<!-- ============ CH 6.1 Sprint 1 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 06 — Sprint-wise Work</span>
+  <h2 class="chap"><span class="cn">6.1</span> Sprint 1 — Backend &amp; Data Foundations</h2>
+  <p class="lead">Duration: 3.02 weeks &middot; Phase: Project Environment Setup, Backend and Data Foundations.</p>
+  <h3>Modules Covered</h3>
+  <p><span class="tag">Agile Methodology</span><span class="tag">Jira Basics</span><span class="tag">Git Basics</span><span class="tag">Data Structures &amp; Algorithms</span><span class="tag">Design Patterns &amp; SOLID</span><span class="tag">Spring Core &amp; Maven</span><span class="tag">Spring Data JPA + Hibernate</span></p>
+  <h3>Key Topics Studied</h3>
+  <ul>
+    <li><b>Agile &amp; Scrum:</b> Agile values and principles, Scrum roles, ceremonies and artifacts, estimation (story points, planning poker) and user stories.</li>
+    <li><b>Version Control &amp; Tooling:</b> Git branching/merging and remote collaboration; Jira boards, backlogs and sprints.</li>
+    <li><b>Spring Core:</b> IoC container, dependency injection, bean configuration, AOP and Maven build management.</li>
+    <li><b>Spring Data JPA:</b> entity mapping (@Entity, @Id, @GeneratedValue), repositories, derived &amp; @Query methods, CRUD, pagination, sorting and auditing.</li>
+  </ul>
+  <h3>Capstone Contribution</h3>
+  <p>Established the AcquirerX project structure and the persistence layer — modelling core domain entities (Merchant, Terminal, Transaction) with JPA, defining repositories and configuring the MySQL data sources.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">6</div>
+</section>
+
+<!-- ============ CH 6.2 Sprint 2 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 06 — Sprint-wise Work</span>
+  <h2 class="chap"><span class="cn">6.2</span> Sprint 2 — API Development &amp; Testing</h2>
+  <p class="lead">Duration: 2.40 weeks &middot; Phase: API Development and Testing.</p>
+  <h3>Modules Covered</h3>
+  <p><span class="tag">Spring REST (Boot 3)</span><span class="tag">Application Debugging — Backend</span><span class="tag">TDD with JUnit &amp; Mockito</span><span class="tag">SLF4J</span><span class="tag">Lombok</span></p>
+  <h3>Key Topics Studied</h3>
+  <ul>
+    <li><b>Spring REST:</b> REST controllers, request mapping, HTTP methods, path/query parameters, request/response handling and exception handling.</li>
+    <li><b>DTOs &amp; Validation:</b> mapping entities to DTOs, JSON serialization, bean validation and CRUD best practices.</li>
+    <li><b>Testing (TDD):</b> Red-Green-Refactor cycle, JUnit assertions/fixtures, Mockito mocking &amp; stubbing, and Spring testing with MockMvc.</li>
+    <li><b>Logging &amp; Boilerplate:</b> structured logging with SLF4J and reduced boilerplate using Lombok.</li>
+  </ul>
+  <h3>Capstone Contribution</h3>
+  <p>Exposed REST APIs for merchant and transaction operations with DTOs and validation, added structured logging, and wrote unit tests with JUnit + Mockito. <b>Cleared the Interim Evaluation with a Green rating.</b></p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">7</div>
+</section>
+
+<!-- ============ CH 6.3 Sprint 3 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 06 — Sprint-wise Work</span>
+  <h2 class="chap"><span class="cn">6.3</span> Sprint 3 — Microservices &amp; Containerization</h2>
+  <p class="lead">Duration: 1.91 weeks &middot; Phase: Microservices &amp; Containerization.</p>
+  <h3>Modules Covered</h3>
+  <p><span class="tag">Microservices (Spring Boot 3 + Spring Cloud)</span><span class="tag">Docker</span></p>
+  <h3>Key Topics Studied</h3>
+  <ul>
+    <li><b>Microservices Architecture:</b> monolith vs. microservices, characteristics, advantages and challenges.</li>
+    <li><b>Spring Cloud:</b> service discovery with Netflix Eureka, API Gateway with Spring Cloud Gateway, declarative clients with OpenFeign.</li>
+    <li><b>Resilience &amp; Security:</b> Circuit Breaker pattern and fallbacks, centralized JWT-based authentication, RBAC across services.</li>
+    <li><b>Containerization:</b> Docker images, Dockerfiles, Docker Compose, multi-container orchestration and MySQL containers.</li>
+  </ul>
+  <h3>Capstone Contribution</h3>
+  <p>Decomposed AcquirerX into <b>nine microservices</b> registered with Eureka and fronted by an API gateway, wired inter-service calls with OpenFeign, added Resilience4j circuit breakers with fallbacks, and containerized the whole stack with Docker Compose.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">8</div>
+</section>
+
+<!-- ============ CH 6.4 Sprint 4 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 06 — Sprint-wise Work</span>
+  <h2 class="chap"><span class="cn">6.4</span> Sprint 4 — Advanced UI Development</h2>
+  <p class="lead">Duration: 2.51 weeks &middot; Phase: Advanced UI Development.</p>
+  <h3>Modules Covered</h3>
+  <p><span class="tag">Node.js</span><span class="tag">TypeScript</span><span class="tag">Bootstrap 5</span><span class="tag">React</span><span class="tag">Front-end Debugging</span></p>
+  <h3>Key Topics Studied</h3>
+  <ul>
+    <li><b>Node.js:</b> single-threaded non-blocking I/O, module system, core modules and asynchronous programming.</li>
+    <li><b>TypeScript:</b> static typing, interfaces and tooling for safer JavaScript.</li>
+    <li><b>UI:</b> responsive layouts with Bootstrap 5; React component model, hooks, state and client-side routing.</li>
+    <li><b>Debugging:</b> Chrome DevTools and VS Code debugging for front-end applications.</li>
+  </ul>
+  <h3>Capstone Contribution</h3>
+  <p>Built the AcquirerX front-end as a <b>React 19 + Vite</b> single-page application with Bootstrap styling, role-based protected routing, Axios integration to the API gateway, and form handling/validation using React Hook Form with Zod.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">9</div>
+</section>
+
+<!-- ============ CH 6.5 Sprint 5 ============ -->
+<section class="page">
+  <span class="kicker">Chapter 06 — Sprint-wise Work</span>
+  <h2 class="chap"><span class="cn">6.5</span> Sprint 5 — DevOps, Cloud &amp; Code Quality</h2>
+  <p class="lead">Duration: 2.00 weeks &middot; Phase: DevOps and Cloud, Code Quality.</p>
+  <h3>Modules Covered</h3>
+  <p><span class="tag">Code Quality Standards</span><span class="tag">SonarQube</span><span class="tag">Cloud &amp; DevOps (AWS)</span><span class="tag">Secure Coding</span></p>
+  <h3>Key Topics Studied</h3>
+  <ul>
+    <li><b>Code Quality:</b> clean-code standards and continuous inspection with SonarQube (static analysis, code smells, coverage).</li>
+    <li><b>Cloud &amp; DevOps:</b> cloud service and deployment models, CI/CD fundamentals and AWS basics.</li>
+    <li><b>Secure Coding:</b> mandatory secure-coding learning — Java security fundamentals and advanced secure coding.</li>
+  </ul>
+  <h3>Capstone Contribution</h3>
+  <p>Analysed the AcquirerX codebase with SonarQube, applied secure-coding and clean-code practices, and prepared the local multi-service deployment. <b>Cleared the Final Evaluation and the HackerRank final assessment.</b></p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">10</div>
+</section>
+
+<!-- ============ CH 7 Capstone ============ -->
+<section class="page">
+  <span class="kicker">Chapter 07 — Capstone Project</span>
+  <h2 class="chap"><span class="cn">7.</span> AcquirerX — Payment Acquiring Platform</h2>
+  <p>AcquirerX is a microservices-based <b>payment acquiring platform</b> that enables an acquiring bank to onboard merchants, manage point-of-sale (POS) terminals, authorize card transactions, perform risk checks, settle funds and handle disputes — covering the payment lifecycle end to end.</p>
+  <h3>7.1 Core Capabilities</h3>
+  <ul>
+    <li><b>Merchant Management:</b> onboarding with KYC verification, pricing rules and settlement profiles.</li>
+    <li><b>Terminal Management:</b> provisioning and lifecycle management of POS terminals.</li>
+    <li><b>Transaction Processing:</b> card authorization with <b>idempotency keys</b> and <b>PAN masking</b> for sensitive card data.</li>
+    <li><b>Risk Management:</b> real-time risk scoring with a <b>fail-closed</b> policy (deny on uncertainty).</li>
+    <li><b>Settlement &amp; Disputes:</b> settlement batches, payouts, and chargeback/refund/reversal handling.</li>
+  </ul>
+  <h3>7.2 Role-Based Access Control</h3>
+  <div class="grid3">
+    <div class="card"><h4>ADMIN</h4><p>Full platform control.</p></div>
+    <div class="card"><h4>RISK</h4><p>Risk review &amp; decisions.</p></div>
+    <div class="card"><h4>DISPUTES</h4><p>Chargebacks &amp; cases.</p></div>
+    <div class="card"><h4>RECON</h4><p>Settlement &amp; reconciliation.</p></div>
+    <div class="card"><h4>MERCHANT_OPS</h4><p>Merchant onboarding.</p></div>
+    <div class="card"><h4>POS_OPS</h4><p>Terminal management.</p></div>
+  </div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">11</div>
+</section>
+
+<!-- ============ CH 8 Architecture ============ -->
+<section class="page">
+  <span class="kicker">Chapter 08</span>
+  <h2 class="chap"><span class="cn">8.</span> System Architecture &amp; Microservices</h2>
+  <p>AcquirerX follows a <b>database-per-service</b> microservices architecture. A React SPA talks to a Spring Cloud API Gateway, which validates JWTs and routes requests to the appropriate service. All services register with a Eureka discovery server and communicate via OpenFeign with circuit-breaker protection.</p>
+  <h3>8.1 Request Flow</h3>
+  <table>
+    <tr><th style="width:18%;">Layer</th><th>Responsibility</th></tr>
+    <tr><td><b>React SPA</b></td><td>Browser client with role-based UI; sends authenticated requests via Axios.</td></tr>
+    <tr><td><b>API Gateway</b></td><td>Single entry point — JWT validation, routing, and forwarding the user role via headers.</td></tr>
+    <tr><td><b>Eureka Server</b></td><td>Service discovery and registration for all microservices.</td></tr>
+    <tr><td><b>Microservices</b></td><td>Independent Spring Boot services, each owning its MySQL schema.</td></tr>
+  </table>
+  <h3>8.2 The Nine Services</h3>
+  <table>
+    <tr><th>Service</th><th>Responsibility</th></tr>
+    <tr><td><b>eureka-server</b></td><td>Service registry / discovery.</td></tr>
+    <tr><td><b>api-gateway</b></td><td>Edge routing, JWT validation, role propagation.</td></tr>
+    <tr><td><b>auth-service</b></td><td>Authentication, JWT issuance, users &amp; roles.</td></tr>
+    <tr><td><b>merchant-service</b></td><td>Merchant onboarding, KYC, pricing, settlement profiles.</td></tr>
+    <tr><td><b>terminal-service</b></td><td>POS terminal provisioning &amp; management.</td></tr>
+    <tr><td><b>transaction-service</b></td><td>Card transaction authorization with idempotency &amp; PAN masking.</td></tr>
+    <tr><td><b>risk-service</b></td><td>Real-time risk scoring with fail-closed policy.</td></tr>
+    <tr><td><b>settlement-service</b></td><td>Settlement batches, payouts, adjustments.</td></tr>
+    <tr><td><b>ops-service</b></td><td>Operations, disputes and chargeback handling.</td></tr>
+  </table>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">12</div>
+</section>
+
+<!-- ============ CH 8 cont — patterns ============ -->
+<section class="page">
+  <span class="kicker">Chapter 08 (cont.)</span>
+  <h2 class="chap"><span class="cn">8.3</span> Cross-Cutting Patterns</h2>
+  <div class="grid2">
+    <div class="card"><h4>Service Discovery</h4><p>Netflix Eureka registers and locates services dynamically, removing hard-coded hosts.</p></div>
+    <div class="card"><h4>API Gateway Security</h4><p>JWT (HS256) validated once at the gateway; the authenticated role is forwarded to services via headers.</p></div>
+    <div class="card"><h4>Declarative Clients</h4><p>OpenFeign provides type-safe inter-service REST calls.</p></div>
+    <div class="card"><h4>Resilience4j Circuit Breakers</h4><p>Sliding-window failure detection with fallbacks isolates failures and prevents cascades.</p></div>
+    <div class="card"><h4>Idempotency Keys</h4><p>Transaction creation is idempotent, preventing duplicate charges on retries.</p></div>
+    <div class="card"><h4>PAN Masking</h4><p>Card numbers are masked in DTOs/serialization so sensitive data is never exposed.</p></div>
+    <div class="card"><h4>Fail-Closed Risk Policy</h4><p>If a risk decision cannot be obtained, the transaction is denied by default.</p></div>
+    <div class="card"><h4>Database per Service</h4><p>Each service owns its MySQL schema, ensuring loose coupling and independent scaling.</p></div>
+  </div>
+  <div class="note" style="margin-top:14px;">A full technical implementation report for AcquirerX (entity field tables, endpoint tables, Feign clients and detailed flows) accompanies this project in the <b>/report</b> directory of the source repository.</div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">13</div>
+</section>
+
+<!-- ============ CH 9 Tech Stack ============ -->
+<section class="page">
+  <span class="kicker">Chapter 09</span>
+  <h2 class="chap"><span class="cn">9.</span> Technology Stack</h2>
+  <p>The following technologies were learned during the program and applied in the AcquirerX capstone.</p>
+  <table>
+    <tr><th style="width:22%;">Category</th><th>Technologies</th></tr>
+    <tr><td><b>Language &amp; Backend</b></td><td><span class="tag">Java 21</span><span class="tag">Spring Boot 3.3.4</span><span class="tag">Spring Core / AOP</span><span class="tag">Spring Data JPA</span><span class="tag">Hibernate</span><span class="tag">Spring Security</span><span class="tag">Maven</span></td></tr>
+    <tr><td><b>Microservices</b></td><td><span class="tag o">Netflix Eureka</span><span class="tag o">Spring Cloud Gateway</span><span class="tag o">OpenFeign</span><span class="tag o">Resilience4j</span><span class="tag o">JWT (HS256)</span></td></tr>
+    <tr><td><b>Frontend</b></td><td><span class="tag g">React 19</span><span class="tag g">Vite</span><span class="tag g">TypeScript</span><span class="tag g">Bootstrap 5</span><span class="tag g">Axios</span><span class="tag g">React Hook Form + Zod</span></td></tr>
+    <tr><td><b>Database</b></td><td><span class="tag d">MySQL 8.4</span><span class="tag d">JPA / Hibernate ORM</span></td></tr>
+    <tr><td><b>DevOps &amp; Quality</b></td><td><span class="tag d">Docker</span><span class="tag d">Docker Compose</span><span class="tag d">SonarQube</span><span class="tag d">AWS (basics)</span><span class="tag d">CI/CD</span></td></tr>
+    <tr><td><b>Practices &amp; Tools</b></td><td><span class="tag">Git</span><span class="tag">Jira</span><span class="tag">Agile / Scrum</span><span class="tag">JUnit</span><span class="tag">Mockito</span><span class="tag">SLF4J</span><span class="tag">Lombok</span></td></tr>
+  </table>
+  <h3>9.1 Testing &amp; Quality Approach</h3>
+  <ul>
+    <li><b>TDD</b> with JUnit and Mockito (Red-Green-Refactor), including Spring MockMvc controller tests.</li>
+    <li><b>Static analysis</b> with SonarQube to catch code smells and enforce quality gates.</li>
+    <li><b>Secure coding</b> practices applied throughout, including masking of sensitive card data.</li>
+  </ul>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">14</div>
+</section>
+
+<!-- ============ CH 10 Ceremonies & Evaluation ============ -->
+<section class="page">
+  <span class="kicker">Chapter 10</span>
+  <h2 class="chap"><span class="cn">10.</span> Agile Ceremonies &amp; Evaluation</h2>
+  <h3>10.1 Agile Ceremonies</h3>
+  <table>
+    <tr><th style="width:30%;">Ceremony</th><th>Purpose</th></tr>
+    <tr><td><b>Daily Stand-up (15 min)</b></td><td>Share progress, identify blockers and align on daily goals.</td></tr>
+    <tr><td><b>Sprint Planning (1 hr)</b></td><td>Define sprint goals, prioritize the backlog and allocate tasks.</td></tr>
+    <tr><td><b>Sprint Review (1 hr)</b></td><td>Demonstrate completed functionality and gather feedback.</td></tr>
+    <tr><td><b>Sprint Retrospective</b></td><td>Reflect on what went well and define improvements for the next sprint.</td></tr>
+  </table>
+  <h3>10.2 Evaluation Framework</h3>
+  <div class="grid2">
+    <div class="card" style="border-left-color:var(--green);"><h4>Interim Evaluation — after Sprint 2</h4><p>One-on-one technical + project review of foundational skills, agile practices, backend, data access and testing. <b style="color:var(--green);">Outcome: Green.</b></p></div>
+    <div class="card" style="border-left-color:var(--green);"><h4>Final Evaluation — end of Sprint 5</h4><p>Technical interview + capstone walkthrough covering full-stack development, microservices, code quality and DevOps, plus the HackerRank assessment. <b style="color:var(--green);">Outcome: Green.</b></p></div>
+  </div>
+  <p style="margin-top:10px;">Both evaluations use the <b>RAG (Red–Amber–Green)</b> grading scale, where Green indicates the participant is on track and has progressed well — the status expected for successful completion.</p>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">15</div>
+</section>
+
+<!-- ============ CH 11 Outcomes & Conclusion ============ -->
+<section class="page">
+  <span class="kicker">Chapter 11</span>
+  <h2 class="chap"><span class="cn">11.</span> Learning Outcomes &amp; Conclusion</h2>
+  <h3>11.1 Key Learning Outcomes</h3>
+  <ul>
+    <li>End-to-end full-stack engineering across Java/Spring Boot and React.</li>
+    <li>Designing and building resilient Spring Boot microservices with Spring Cloud.</li>
+    <li>Applying Agile/Scrum delivery practices within real sprint cycles.</li>
+    <li>Test-driven development with JUnit and Mockito, and static analysis with SonarQube.</li>
+    <li>Containerization with Docker/Docker Compose and cloud/DevOps fundamentals.</li>
+    <li>Secure coding, JWT-based authentication, RBAC and resilient service design.</li>
+  </ul>
+  <h3>11.2 Conclusion</h3>
+  <p>The IDE Java FSE – React (Stage 2 Plus) internship provided complete, hands-on exposure to the modern full-stack software development lifecycle. By learning each technology and immediately applying it to the <b>AcquirerX</b> capstone, I progressed from backend and data foundations through APIs, microservices, a React front-end, and finally DevOps and code quality.</p>
+  <p>Delivering AcquirerX in a delivery-style, agile environment consolidated these skills into the ability to design, build, test and deploy a real, multi-service application — fulfilling the program's core objective of <b>day-one billability</b>. The internship has significantly strengthened both my technical depth and my professional, collaborative engineering practices.</p>
+  <div class="note" style="margin-top:14px;">This concludes the internship report submitted to Lovely Professional University by <b>Valesh Chandrakar (Reg. No. 12207909)</b>.</div>
+  <div class="pghair"></div><div class="pgfoot">AcquirerX — Internship Report</div><div class="pgnum">16</div>
+</section>
+
+</body>
+</html>
