@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AcquirerX — System Flow Diagrams</title>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+<style>
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    margin: 0;
+    padding: 30px;
+    background: linear-gradient(135deg, #f5f7fa 0%, #e8eef5 100%);
+    color: #1a2332;
+  }
+  h1 {
+    text-align: center;
+    color: #0d47a1;
+    font-size: 2.4em;
+    margin-bottom: 5px;
+    letter-spacing: -0.5px;
+  }
+  .subtitle {
+    text-align: center;
+    color: #546e7a;
+    font-size: 1.1em;
+    margin-bottom: 40px;
+  }
+  h2 {
+    color: #1565c0;
+    border-bottom: 3px solid #1976d2;
+    padding-bottom: 8px;
+    margin-top: 50px;
+    font-size: 1.6em;
+  }
+  .description {
+    background: #fff;
+    padding: 15px 20px;
+    border-left: 4px solid #1976d2;
+    border-radius: 6px;
+    margin-bottom: 20px;
+    color: #37474f;
+    line-height: 1.6;
+  }
+  .diagram-box {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 30px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+    margin-bottom: 30px;
+    overflow-x: auto;
+  }
+  .mermaid {
+    text-align: center;
+  }
+  .legend {
+    background: #fffbf0;
+    border: 1px solid #f0c040;
+    border-radius: 8px;
+    padding: 15px 20px;
+    margin: 15px 0;
+    font-size: 0.95em;
+  }
+  .legend b { color: #d84315; }
+  footer {
+    text-align: center;
+    color: #78909c;
+    margin-top: 60px;
+    padding: 20px;
+    font-size: 0.9em;
+  }
+</style>
+</head>
+<body>
+
+<h1>AcquirerX — System Flow Diagrams</h1>
+<p class="subtitle">Payment Acquirer Microservices Platform · Spring Boot 3 + React 19</p>
+
+<!-- =============== DIAGRAM 1: HIGH LEVEL ARCHITECTURE =============== -->
+<h2>1. High-Level Architecture</h2>
+<div class="description">
+  All requests from the React frontend pass through a single API Gateway, which validates JWT tokens and routes to the right microservice. Every microservice registers itself with Eureka and has its own MySQL schema.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+graph TB
+    User([User<br/>Browser])
+    FE[React Frontend<br/>:5173]
+    GW[API Gateway<br/>:9090<br/>JWT · Rate Limit · CORS]
+    EUR[(Eureka Server<br/>:8761<br/>Service Registry)]
+
+    AUTH[Auth Service<br/>:9099]
+    MER[Merchant Service<br/>:9091]
+    TER[Terminal Service<br/>:9092]
+    TXN[Transaction Service<br/>:9093]
+    RSK[Risk Service<br/>:9094]
+    SET[Settlement Service<br/>:9095]
+    OPS[Ops Service<br/>:9096]
+
+    DB1[(acquirerx_auth)]
+    DB2[(acquirerx_merchant)]
+    DB3[(acquirerx_terminal)]
+    DB4[(acquirerx_transaction)]
+    DB5[(acquirerx_risk)]
+    DB6[(acquirerx_settlement)]
+    DB7[(acquirerx_ops)]
+
+    User -->|HTTPS| FE
+    FE -->|REST + JWT| GW
+    GW -->|Lookup via Eureka| EUR
+
+    GW --> AUTH
+    GW --> MER
+    GW --> TER
+    GW --> TXN
+    GW --> RSK
+    GW --> SET
+    GW --> OPS
+
+    AUTH --> EUR
+    MER --> EUR
+    TER --> EUR
+    TXN --> EUR
+    RSK --> EUR
+    SET --> EUR
+    OPS --> EUR
+
+    AUTH --- DB1
+    MER --- DB2
+    TER --- DB3
+    TXN --- DB4
+    RSK --- DB5
+    SET --- DB6
+    OPS --- DB7
+
+    classDef gateway fill:#ff9800,stroke:#e65100,color:#fff,stroke-width:2px
+    classDef registry fill:#9c27b0,stroke:#4a148c,color:#fff,stroke-width:2px
+    classDef service fill:#2196f3,stroke:#0d47a1,color:#fff,stroke-width:2px
+    classDef db fill:#4caf50,stroke:#1b5e20,color:#fff,stroke-width:2px
+    classDef ui fill:#e91e63,stroke:#880e4f,color:#fff,stroke-width:2px
+
+    class GW gateway
+    class EUR registry
+    class AUTH,MER,TER,TXN,RSK,SET,OPS service
+    class DB1,DB2,DB3,DB4,DB5,DB6,DB7 db
+    class FE,User ui
+</div>
+</div>
+
+<!-- =============== DIAGRAM 2: MERCHANT ONBOARDING FLOW =============== -->
+<h2>2. Merchant Onboarding Flow</h2>
+<div class="description">
+  Sequential steps from creating a new merchant to activating them so they can start accepting payments. Each step depends on the previous one.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+flowchart LR
+    A([Start]) --> B[Create Merchant<br/>POST /merchants<br/>status: PENDING]
+    B --> C[Submit KYC<br/>POST /onboarding/kyc]
+    C --> D{Admin<br/>Reviews}
+    D -->|Verify| E[KYC VERIFIED]
+    D -->|Reject| F[KYC REJECTED]
+    F --> C
+    E --> G[Add Settlement Profile<br/>Bank Account Details]
+    G --> H[Add Pricing Model<br/>Fee %]
+    H --> I[Activate Merchant<br/>PATCH /status?ACTIVE]
+    I --> J[Create Store<br/>POST /merchants/-id-/stores]
+    J --> K[Create Terminal<br/>POST /stores/-id-/terminals]
+    K --> L[Assign Param Profile<br/>POST /profiles/-id-/assign]
+    L --> M([Ready to Accept<br/>Transactions])
+
+    classDef start fill:#4caf50,stroke:#1b5e20,color:#fff
+    classDef step fill:#2196f3,stroke:#0d47a1,color:#fff
+    classDef decision fill:#ff9800,stroke:#e65100,color:#fff
+    classDef done fill:#9c27b0,stroke:#4a148c,color:#fff
+
+    class A start
+    class B,C,E,G,H,I,J,K,L step
+    class D decision
+    class M done
+    class F start
+</div>
+</div>
+
+<!-- =============== DIAGRAM 3: TRANSACTION AUTHORIZATION FLOW =============== -->
+<h2>3. Transaction Authorization Flow (Core)</h2>
+<div class="description">
+  What happens when a customer taps a card. The transaction service orchestrates calls to the risk service before approving anything.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+sequenceDiagram
+    autonumber
+    participant POS as POS Terminal
+    participant FE as Frontend
+    participant GW as API Gateway
+    participant TXN as Transaction Service
+    participant RSK as Risk Service
+    participant DB as MySQL
+
+    POS->>FE: Card Tapped
+    FE->>GW: POST /transactions/authorize<br/>JWT + Idempotency-Key
+    GW->>GW: Validate JWT
+    GW->>TXN: Forward request<br/>+ X-Username header
+    TXN->>TXN: Check Idempotency-Key<br/>(prevent double charge)
+    TXN->>RSK: Feign Call: /risk/check<br/>amount, panMasked, tid
+    RSK->>RSK: Is PAN blacklisted?
+    RSK->>RSK: Is Terminal blacklisted?
+    RSK->>RSK: Evaluate Active Rules
+    RSK-->>TXN: ALLOW / REVIEW / BLOCK<br/>+ score + reason
+
+    alt Risk = BLOCK
+        TXN-->>GW: 200 DECLINED<br/>responseCode != 00
+        GW-->>FE: Transaction Declined
+    else Risk = ALLOW
+        TXN->>TXN: Generate Auth Code
+        TXN->>DB: Save Authorization<br/>status=APPROVED
+        TXN-->>GW: 200 APPROVED<br/>authCode + responseCode=00
+        GW-->>FE: Success
+    end
+
+    FE-->>POS: Show Receipt
+</div>
+</div>
+
+<!-- =============== DIAGRAM 4: TRANSACTION LIFECYCLE STATES =============== -->
+<h2>4. Transaction Lifecycle States</h2>
+<div class="description">
+  Every transaction moves through these states. Void = same-day cancel. Refund = after-settlement money return.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+stateDiagram-v2
+    [*] --> PENDING : Authorize Request
+    PENDING --> APPROVED : Risk ALLOW<br/>Auth Code Generated
+    PENDING --> DECLINED : Risk BLOCK<br/>or Invalid Data
+    APPROVED --> VOIDED : Void Request<br/>(before batch close)
+    APPROVED --> SETTLED : Batch Closed<br/>Settlement Run
+    SETTLED --> REFUNDED : Refund Request
+    SETTLED --> DISPUTED : Customer Chargeback
+    DISPUTED --> CLOSED : Dispute Resolved
+    DECLINED --> [*]
+    VOIDED --> [*]
+    REFUNDED --> [*]
+    CLOSED --> [*]
+</div>
+</div>
+
+<!-- =============== DIAGRAM 5: SETTLEMENT FLOW =============== -->
+<h2>5. Settlement & Payout Flow</h2>
+<div class="description">
+  At end-of-day, the settlement service aggregates all approved transactions, calculates fees, and pays out the net amount to the merchant's bank.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+flowchart TB
+    A([End of Day]) --> B[Close Batch<br/>POST /batch/-id-/close]
+    B --> C[Trigger Settlement<br/>POST /settlement/merchant/-id-]
+    C --> D[Fetch all APPROVED txns<br/>Feign call to transaction-service]
+    D --> E[Calculate Gross Amount<br/>SUM of all txn amounts]
+    E --> F[Apply Fee Rules<br/>scheme% + interchange% + acquirer%]
+    F --> G[Net = Gross - Fees]
+    G --> H[Create SettlementBatch<br/>status: SETTLED]
+    H --> I[POST /settlement/payout/-id-]
+    I --> J{Sync or<br/>Async?}
+    J -->|Sync| K[Process Immediately<br/>status: PAID]
+    J -->|Async| L[Queue Job<br/>status: PROCESSING]
+    L --> K
+    K --> M([Money in Merchant<br/>Bank Account])
+
+    N[Adjustments<br/>chargebacks, corrections] -.->|Deducted from| G
+
+    classDef step fill:#2196f3,stroke:#0d47a1,color:#fff
+    classDef calc fill:#ff9800,stroke:#e65100,color:#fff
+    classDef done fill:#4caf50,stroke:#1b5e20,color:#fff
+    classDef adj fill:#f44336,stroke:#b71c1c,color:#fff
+
+    class A,M done
+    class B,C,D,H,I,K,L step
+    class E,F,G calc
+    class N adj
+</div>
+</div>
+
+<!-- =============== DIAGRAM 6: DISPUTE LIFECYCLE =============== -->
+<h2>6. Dispute (Chargeback) Lifecycle</h2>
+<div class="description">
+  When a cardholder claims a transaction is fraudulent or invalid, the bank raises a chargeback. The dispute flows through stages until resolution.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+stateDiagram-v2
+    [*] --> CHARGEBACK : Customer disputes<br/>POST /disputes
+    CHARGEBACK --> RESPONSE : Merchant uploads evidence<br/>PATCH /advance
+    note right of RESPONSE
+        Documents attached:
+        - Invoice
+        - Delivery proof
+        - Signature
+    end note
+    RESPONSE --> REVERSAL : Network reviews<br/>PATCH /advance
+    REVERSAL --> CLOSED_MERCHANT_WON : Merchant won
+    REVERSAL --> CLOSED_CUSTOMER_WON : Customer won<br/>(refund issued)
+    CLOSED_MERCHANT_WON --> [*]
+    CLOSED_CUSTOMER_WON --> [*]
+
+    note left of CHARGEBACK
+        30-day deadline
+        starts here
+    end note
+</div>
+</div>
+
+<!-- =============== DIAGRAM 7: RECONCILIATION FLOW =============== -->
+<h2>7. Reconciliation Flow</h2>
+<div class="description">
+  At end of day, the network (VISA/Mastercard) sends a file listing all transactions they processed. The recon module compares each line against your internal records.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+flowchart TB
+    A([Network sends<br/>daily file]) --> B[POST /recon/load<br/>source, fileDate, items]
+    B --> C[Save ReconFile<br/>status: LOADED]
+    C --> D[Fetch all txns<br/>Feign: transaction-service]
+    D --> E{Loop each item}
+    E --> F{Find txn<br/>by reference?}
+    F -->|Not found| G[UNMATCHED<br/>Create ExceptionCase<br/>category: MISSING_TXN]
+    F -->|Found| H{Amounts<br/>equal?}
+    H -->|No| I[MISMATCHED<br/>Create ExceptionCase<br/>category: AMOUNT_MISMATCH]
+    H -->|Yes| J[MATCHED ✓]
+    G --> K{More items?}
+    I --> K
+    J --> K
+    K -->|Yes| E
+    K -->|No| L[Update ReconFile<br/>status: PROCESSED]
+    L --> M[Generate Summary<br/>GET /recon/summary]
+    M --> N([Ops team reviews<br/>exceptions])
+    N --> O{Resolution}
+    O -->|Investigated| P[PATCH /exceptions/-id-/resolve<br/>status: RESOLVED]
+    O -->|Tolerance| Q[status: WRITTEN_OFF]
+
+    classDef step fill:#2196f3,stroke:#0d47a1,color:#fff
+    classDef ok fill:#4caf50,stroke:#1b5e20,color:#fff
+    classDef warn fill:#ff9800,stroke:#e65100,color:#fff
+    classDef bad fill:#f44336,stroke:#b71c1c,color:#fff
+
+    class A,N step
+    class B,C,D,L,M step
+    class J,P ok
+    class I warn
+    class G bad
+    class Q ok
+</div>
+</div>
+
+<!-- =============== DIAGRAM 8: INTER-SERVICE COMMUNICATION =============== -->
+<h2>8. Inter-Service Communication Map</h2>
+<div class="description">
+  Which service calls which. All calls use OpenFeign + Eureka load balancing, wrapped in Resilience4j circuit breakers.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+graph LR
+    TXN[Transaction Service]
+    RSK[Risk Service]
+    MER[Merchant Service]
+    SET[Settlement Service]
+    OPS[Ops Service]
+
+    TXN -.->|Check fraud on every auth| RSK
+    TXN -.->|Validate merchant & terminal| MER
+    SET -.->|Get all txns for settlement| TXN
+    SET -.->|Get merchant pricing| MER
+    OPS -.->|Get txn details for dispute| TXN
+    OPS -.->|Get txn list for recon| TXN
+
+    classDef svc fill:#2196f3,stroke:#0d47a1,color:#fff,stroke-width:2px
+    class TXN,RSK,MER,SET,OPS svc
+</div>
+</div>
+
+<!-- =============== DIAGRAM 9: COMPLETE END-TO-END FLOW =============== -->
+<h2>9. Complete End-to-End Business Flow</h2>
+<div class="description">
+  The full lifecycle — from merchant signup all the way to money in their bank, with disputes and reconciliation running alongside.
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+flowchart TB
+    subgraph SETUP [⚙️ SETUP PHASE one-time per merchant]
+        S1[Register Users] --> S2[Onboard Merchant]
+        S2 --> S3[KYC + Pricing + Bank]
+        S3 --> S4[Activate Merchant]
+        S4 --> S5[Create Stores]
+        S5 --> S6[Provision Terminals]
+        S6 --> S7[Setup Risk Rules + Blacklist]
+    end
+
+    subgraph DAILY [💳 DAILY TRANSACTION PHASE]
+        T1[Open Batch] --> T2[Authorize Sale]
+        T2 --> T3{Risk Decision}
+        T3 -->|ALLOW| T4[APPROVED + Auth Code]
+        T3 -->|BLOCK| T5[DECLINED]
+        T4 --> T6[Void/Refund if needed]
+        T6 --> T7[Close Batch]
+    end
+
+    subgraph EOD [💰 END-OF-DAY PHASE]
+        E1[Run Settlement] --> E2[Calculate Net Amount]
+        E2 --> E3[Process Payout]
+        E3 --> E4[Money to Merchant Bank]
+    end
+
+    subgraph OPS [🔧 OPS PHASE ongoing]
+        O1[Customer Dispute] --> O2[Merchant Response]
+        O2 --> O3[Network Decision]
+        O3 --> O4[Close Case]
+
+        R1[Network File Arrives] --> R2[Load & Compare]
+        R2 --> R3[Resolve Exceptions]
+    end
+
+    SETUP --> DAILY
+    DAILY --> EOD
+    EOD -.->|If disputed| OPS
+    EOD -.->|Daily| OPS
+
+    classDef setup fill:#9c27b0,stroke:#4a148c,color:#fff
+    classDef daily fill:#2196f3,stroke:#0d47a1,color:#fff
+    classDef eod fill:#4caf50,stroke:#1b5e20,color:#fff
+    classDef ops fill:#ff9800,stroke:#e65100,color:#fff
+
+    class S1,S2,S3,S4,S5,S6,S7 setup
+    class T1,T2,T3,T4,T5,T6,T7 daily
+    class E1,E2,E3,E4 eod
+    class O1,O2,O3,O4,R1,R2,R3 ops
+</div>
+</div>
+
+<!-- =============== DIAGRAM 10: DATA RELATIONSHIPS =============== -->
+<h2>10. Entity Relationship Overview</h2>
+<div class="description">
+  How the main entities across services relate to each other. Note: relationships cross service boundaries (linked by IDs, not foreign keys).
+</div>
+<div class="diagram-box">
+<div class="mermaid">
+erDiagram
+    USER ||--o{ AUDIT_LOG : "creates"
+    MERCHANT ||--o{ STORE : "has many"
+    MERCHANT ||--o{ KYC_DOC : "submits"
+    MERCHANT ||--o| SETTLEMENT_PROFILE : "has"
+    MERCHANT ||--o{ PRICING_MODEL : "has"
+    STORE ||--o{ TERMINAL : "contains"
+    TERMINAL ||--o| PARAM_PROFILE : "uses"
+    TERMINAL ||--o{ TERMINAL_HEALTH : "reports"
+    TERMINAL ||--o{ AUTHORIZATION : "processes"
+    AUTHORIZATION ||--o| AUTHORIZATION : "refunds/voids"
+    MERCHANT ||--o{ SETTLEMENT_BATCH : "settled in"
+    SETTLEMENT_BATCH ||--o{ PAYOUT : "generates"
+    SETTLEMENT_BATCH ||--o{ ADJUSTMENT : "may include"
+    AUTHORIZATION ||--o{ DISPUTE_CASE : "may have"
+    DISPUTE_CASE ||--o{ DISPUTE_DOC : "evidence"
+    DISPUTE_CASE ||--o{ DISPUTE_ACTION : "audit trail"
+    RECON_FILE ||--o{ RECON_ITEM : "contains"
+    RECON_ITEM ||--o| EXCEPTION_CASE : "may create"
+
+    USER {
+        Long userId
+        String username
+        String role
+        String status
+    }
+    MERCHANT {
+        Long merchantId
+        String legalName
+        String mcc
+        String status
+        String riskLevel
+    }
+    TERMINAL {
+        Long terminalId
+        String tid
+        String capability
+        Long storeId
+    }
+    AUTHORIZATION {
+        Long authId
+        String txnType
+        Decimal amount
+        String responseCode
+        Integer riskScore
+    }
+    SETTLEMENT_BATCH {
+        Long settleBatchId
+        Decimal grossAmount
+        Decimal totalFees
+        Decimal netAmount
+    }
+    DISPUTE_CASE {
+        Long caseId
+        String stage
+        String status
+        Date deadline
+    }
+</div>
+</div>
+
+<div class="legend">
+  <b>How to save as image:</b> Right-click any diagram → "Save image as..." OR press <kbd>Win + Shift + S</kbd> for screenshot tool.<br>
+  <b>How to export:</b> Open browser DevTools → Right-click SVG → Copy outerHTML to save as .svg file.
+</div>
+
+<footer>
+  AcquirerX System Diagrams · Generated for Project Documentation<br>
+  Spring Boot 3.3.4 · Java 21 · React 19 · MySQL 8.4
+</footer>
+
+<script>
+  mermaid.initialize({
+    startOnLoad: true,
+    theme: 'default',
+    flowchart: { curve: 'basis', padding: 20 },
+    sequence: { actorMargin: 60, boxMargin: 10 },
+    themeVariables: {
+      primaryColor: '#2196f3',
+      primaryTextColor: '#fff',
+      primaryBorderColor: '#0d47a1',
+      lineColor: '#37474f',
+      fontFamily: 'Segoe UI, sans-serif',
+      fontSize: '14px'
+    }
+  });
+</script>
+
+</body>
+</html>

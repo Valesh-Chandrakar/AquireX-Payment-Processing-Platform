@@ -1,6 +1,5 @@
 $root = $PSScriptRoot
 
-
 $services = @(
     @{ title = "Eureka";       dir = "eureka-server";       cmd = "mvn spring-boot:run" },
     @{ title = "API Gateway";  dir = "api-gateway";         cmd = "mvn spring-boot:run" },
@@ -14,19 +13,33 @@ $services = @(
     @{ title = "Frontend";     dir = "frontend";            cmd = "npm run dev" }
 )
 
-$wtArgs = ""
+$tempDir = Join-Path $env:TEMP "ax-dev-tabs"
+New-Item -ItemType Directory -Path $tempDir -Force | Out-Null
+
+$wtArgs = @()
 $first = $true
 
 foreach ($svc in $services) {
     $fullPath = Join-Path $root $svc.dir
-    $fragment = "--title `"$($svc.title)`" cmd /k `"cd /d $fullPath && $($svc.cmd)`""
+    $batPath  = Join-Path $tempDir ($svc.dir + ".bat")
+
+    $cdLine = 'cd /d "{0}"' -f $fullPath
+    $batLines = @(
+        '@echo off',
+        'set "PATH=C:\Program Files\nodejs;%PATH%"',
+        $cdLine,
+        $svc.cmd
+    )
+    Set-Content -LiteralPath $batPath -Value $batLines -Encoding ASCII
+
+    $fragment = "--title `"$($svc.title)`" cmd /k `"$batPath`""
 
     if ($first) {
         $wtArgs += "new-tab $fragment"
         $first = $false
     } else {
-        $wtArgs += " ; new-tab $fragment"
+        $wtArgs += "; new-tab $fragment"
     }
 }
 
-Start-Process "wt" -ArgumentList $wtArgs
+Start-Process "wt" -ArgumentList ($wtArgs -join " ")
