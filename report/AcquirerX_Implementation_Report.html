@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AcquirerX — Implementation Report</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root{
+    --bg:#0B1120; --card:#151E2E; --card2:#1A2433; --border:#2A3850;
+    --text:#E8EEF7; --muted:#94A3B8; --accent:#3B82F6;
+    --auth:#3B82F6; --merchant:#10B981; --terminal:#8B5CF6; --txn:#F59E0B;
+    --risk:#EF4444; --settle:#14B8A6; --ops:#6366F1; --gw:#0EA5E9; --eureka:#64748B; --fe:#EC4899;
+    --green:#10B981; --amber:#F59E0B; --redc:#EF4444;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);line-height:1.65;font-size:14px;}
+  code,.mono{font-family:'JetBrains Mono',monospace;}
+
+  @media print{
+    body{background:#fff;color:#0f172a;font-size:11px;}
+    .no-print{display:none!important;}
+    .page-break{page-break-before:always;}
+    section,.svc-block,.table-wrap,.flow-card{page-break-inside:avoid;}
+    .card,.svc-block,.table-wrap{background:#f8fafc!important;border:1px solid #e2e8f0!important;}
+    h1,h2,h3,h4{color:#0f172a!important;-webkit-text-fill-color:#0f172a!important;}
+    p,li,td,th,.muted,span,div{color:#1e293b!important;}
+    .badge,.chip,.tag{border:1px solid #cbd5e1!important;}
+    table{font-size:10px;}
+    .cover{min-height:auto;padding:60px 30px;background:#fff!important;}
+    .toc{background:#f8fafc!important;}
+    a{color:#1e293b!important;text-decoration:none!important;}
+  }
+
+  /* COVER */
+  .cover{min-height:100vh;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
+         background:linear-gradient(135deg,#0B1120,#151E2E,#0B1120);position:relative;overflow:hidden;padding:60px 24px;}
+  .cover::before{content:'';position:absolute;inset:0;
+         background:radial-gradient(ellipse at 25% 40%,rgba(59,130,246,.18),transparent 55%),
+                    radial-gradient(ellipse at 75% 30%,rgba(16,185,129,.12),transparent 50%),
+                    radial-gradient(ellipse at 50% 85%,rgba(99,102,241,.1),transparent 55%);}
+  .cv-tag{position:relative;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.4);color:#93C5FD;
+          padding:7px 22px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:3px;text-transform:uppercase;margin-bottom:28px;}
+  .cover h1{position:relative;font-size:clamp(42px,7vw,84px);font-weight:800;letter-spacing:-2px;
+            background:linear-gradient(135deg,#fff,#93C5FD 45%,#6EE7B7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .cover .sub{position:relative;font-size:20px;color:var(--text);font-weight:600;margin-top:6px;}
+  .cover .desc{position:relative;font-size:15px;color:var(--muted);max-width:620px;margin:18px auto 0;}
+  .cv-meta{position:relative;margin-top:40px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:13px;color:var(--muted);}
+  .cv-meta span{background:rgba(255,255,255,.04);border:1px solid var(--border);padding:8px 16px;border-radius:8px;}
+  .cv-stats{position:relative;margin-top:44px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:16px;max-width:760px;width:100%;}
+  .cv-stat{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:18px 10px;}
+  .cv-stat b{display:block;font-size:30px;font-weight:800;}
+  .cv-stat small{font-size:11px;color:var(--muted);}
+
+  /* LAYOUT */
+  .wrap{max-width:1180px;margin:0 auto;padding:0 24px;}
+  section{padding:56px 0;border-top:1px solid var(--border);}
+  .sec-kicker{font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+  .sec-title{font-size:30px;font-weight:800;letter-spacing:-.5px;margin-bottom:6px;}
+  .sec-sub{color:var(--muted);font-size:15px;margin-bottom:32px;}
+
+  /* TOC */
+  .toc{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;}
+  .toc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:6px;}
+  .toc a{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;text-decoration:none;color:var(--text);
+         border:1px solid transparent;transition:.15s;}
+  .toc a:hover{background:rgba(59,130,246,.08);border-color:rgba(59,130,246,.35);}
+  .toc .n{width:30px;height:30px;flex-shrink:0;border-radius:8px;background:rgba(59,130,246,.14);border:1px solid rgba(59,130,246,.4);
+          display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#93C5FD;}
+  .toc .t{font-size:13.5px;font-weight:500;}
+
+  /* GENERIC CARD */
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+  @media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+  /* TABLES */
+  .table-wrap{background:var(--card);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:14px;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{background:rgba(59,130,246,.1);text-align:left;padding:11px 14px;font-size:11px;font-weight:700;
+           letter-spacing:1px;text-transform:uppercase;color:#93C5FD;border-bottom:1px solid var(--border);}
+  tbody td{padding:10px 14px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover td{background:rgba(255,255,255,.025);}
+  td .mono,th .mono{font-size:12px;}
+
+  /* HTTP METHOD CHIPS */
+  .m{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;display:inline-block;min-width:46px;text-align:center;}
+  .m-get{background:rgba(59,130,246,.18);color:#93C5FD;}
+  .m-post{background:rgba(16,185,129,.18);color:#6EE7B7;}
+  .m-put{background:rgba(245,158,11,.18);color:#FDE68A;}
+  .m-patch{background:rgba(139,92,246,.18);color:#DDD6FE;}
+  .m-del{background:rgba(239,68,68,.18);color:#FECACA;}
+
+  /* SERVICE BLOCK */
+  .svc-block{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;margin-bottom:26px;}
+  .svc-head{padding:18px 22px;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--border);}
+  .svc-ic{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;}
+  .svc-head h3{font-size:18px;font-weight:800;}
+  .svc-head .meta{font-size:12px;color:var(--muted);margin-top:2px;}
+  .svc-head .port{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:700;padding:6px 14px;border-radius:8px;}
+  .svc-body{padding:20px 22px;}
+  .blk-label{font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin:18px 0 10px;}
+  .blk-label:first-child{margin-top:0;}
+
+  .chips{display:flex;flex-wrap:wrap;gap:7px;}
+  .chip{font-size:12px;padding:4px 11px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--muted);}
+  .chip.mono{font-family:'JetBrains Mono',monospace;font-size:11px;}
+
+  .enum-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+  .enum-row .nm{font-family:'JetBrains Mono',monospace;font-size:12px;color:#FDE68A;margin-right:8px;}
+  .ev{font-family:'JetBrains Mono',monospace;font-size:11px;padding:2px 8px;border-radius:5px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3);color:#FDE68A;}
+
+  /* field list */
+  .fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px;}
+  .field{display:flex;justify-content:space-between;gap:10px;padding:6px 10px;background:var(--card2);border:1px solid var(--border);border-radius:7px;font-size:12px;}
+  .field .fn{font-family:'JetBrains Mono',monospace;color:#A7F3D0;}
+  .field .ft{color:var(--muted);font-size:11px;}
+
+  /* feign call */
+  .feign{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--card2);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;font-size:12px;}
+  .feign .arrow{color:var(--accent);font-weight:700;}
+  .feign .tgt{font-weight:700;}
+  .feign .fb{margin-left:auto;font-size:10px;color:#FCA5A5;background:rgba(239,68,68,.1);padding:2px 8px;border-radius:5px;border:1px solid rgba(239,68,68,.25);}
+
+  /* FLOW */
+  .flow-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:26px;}
+  .fstep{display:flex;gap:16px;position:relative;}
+  .fstep:not(:last-child)::after{content:'';position:absolute;left:18px;top:42px;width:2px;height:calc(100% - 6px);
+          background:linear-gradient(180deg,var(--accent),transparent);}
+  .fnum{width:38px;height:38px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+        font-weight:800;font-size:14px;border:2px solid var(--accent);background:rgba(59,130,246,.12);color:#93C5FD;position:relative;z-index:1;}
+  .fbody{flex:1;padding-bottom:24px;}
+  .fbody h4{font-size:15px;font-weight:700;margin-bottom:3px;}
+  .fbody p{font-size:13px;color:var(--muted);}
+
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
+  .pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid;}
+
+  .callout{border-left:3px solid var(--accent);background:rgba(59,130,246,.06);padding:14px 18px;border-radius:0 10px 10px 0;margin-top:14px;font-size:13px;}
+  .callout.red{border-color:var(--redc);background:rgba(239,68,68,.07);}
+  .callout.green{border-color:var(--green);background:rgba(16,185,129,.07);}
+  .callout b{color:var(--text);}
+
+  .badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:6px;}
+
+  .footer{text-align:center;padding:48px 24px;color:var(--muted);font-size:13px;border-top:1px solid var(--border);}
+  .footer b{color:var(--text);font-size:15px;}
+
+  .print-btn{position:fixed;bottom:24px;right:24px;background:linear-gradient(135deg,#3B82F6,#6366F1);color:#fff;border:none;
+             border-radius:999px;padding:14px 26px;font-size:14px;font-weight:700;cursor:pointer;z-index:99;box-shadow:0 8px 28px rgba(59,130,246,.45);}
+  .print-btn:hover{transform:scale(1.04);}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+</style>
+</head>
+<body>
+
+<button class="print-btn no-print" onclick="window.print()">🖨️ Save as PDF</button>
+
+<!-- ════════ COVER ════════ -->
+<div class="cover">
+  <div class="cv-tag">Implementation Report</div>
+  <h1>AcquirerX</h1>
+  <div class="sub">Merchant Acquiring &amp; POS Switch Platform</div>
+  <div class="desc">A complete technical report documenting the architecture, implementation, data models, APIs, and inter-service workflows of a production-grade microservices payment platform.</div>
+  <div class="cv-meta">
+    <span>📅 Report Date: 29 May 2026</span>
+    <span>👤 Valesh Chandrakar</span>
+    <span>🏷️ Version 1.0</span>
+  </div>
+  <div class="cv-stats">
+    <div class="cv-stat"><b style="color:#3B82F6">9</b><small>Microservices</small></div>
+    <div class="cv-stat"><b style="color:#10B981">7</b><small>Databases</small></div>
+    <div class="cv-stat"><b style="color:#8B5CF6">90+</b><small>REST Endpoints</small></div>
+    <div class="cv-stat"><b style="color:#F59E0B">15</b><small>Feign Clients</small></div>
+    <div class="cv-stat"><b style="color:#EF4444">16</b><small>API Clients (FE)</small></div>
+    <div class="cv-stat"><b style="color:#14B8A6">6</b><small>RBAC Roles</small></div>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ════════ TOC ════════ -->
+<section style="border-top:none">
+  <div class="sec-kicker">Navigation</div>
+  <div class="sec-title">Table of Contents</div>
+  <div class="sec-sub">Click any item to jump to that section</div>
+  <div class="toc">
+    <div class="toc-grid">
+      <a href="#exec"><span class="n">1</span><span class="t">Executive Summary</span></a>
+      <a href="#arch"><span class="n">2</span><span class="t">System Architecture</span></a>
+      <a href="#stack"><span class="n">3</span><span class="t">Technology Stack</span></a>
+      <a href="#gateway"><span class="n">4</span><span class="t">API Gateway &amp; Security</span></a>
+      <a href="#auth"><span class="n">5</span><span class="t">Auth Service</span></a>
+      <a href="#merchant"><span class="n">6</span><span class="t">Merchant Service</span></a>
+      <a href="#terminal"><span class="n">7</span><span class="t">Terminal Service</span></a>
+      <a href="#transaction"><span class="n">8</span><span class="t">Transaction Service</span></a>
+      <a href="#risk"><span class="n">9</span><span class="t">Risk Service</span></a>
+      <a href="#settlement"><span class="n">10</span><span class="t">Settlement Service</span></a>
+      <a href="#ops"><span class="n">11</span><span class="t">Ops Service</span></a>
+      <a href="#txnflow"><span class="n">12</span><span class="t">Transaction Flow</span></a>
+      <a href="#settleflow"><span class="n">13</span><span class="t">Settlement Flow</span></a>
+      <a href="#frontend"><span class="n">14</span><span class="t">Frontend Implementation</span></a>
+      <a href="#patterns"><span class="n">15</span><span class="t">Cross-Cutting Patterns</span></a>
+      <a href="#deploy"><span class="n">16</span><span class="t">Deployment</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 1. EXEC ════════ -->
+<section id="exec">
+  <div class="sec-kicker">Section 1</div>
+  <div class="sec-title">Executive Summary</div>
+  <div class="sec-sub">What the system does and how it is built</div>
+  <div class="card">
+    <p><b>AcquirerX</b> is a microservices-based merchant acquiring and POS switch platform that manages the complete card-payment lifecycle: merchant onboarding, terminal provisioning, real-time transaction authorization, fraud/risk evaluation, end-of-day settlement, payouts, and dispute &amp; reconciliation management.</p>
+    <p style="margin-top:12px">The system comprises <b>9 independently deployable Spring Boot services</b> registered with a Netflix Eureka discovery server and fronted by a single Spring Cloud API Gateway. Each business service owns its own MySQL schema (database-per-service). Inter-service communication is synchronous via <b>OpenFeign</b>, hardened with <b>Resilience4j circuit breakers</b> and fallbacks. Security is centralised at the gateway using <b>JWT (HS256)</b>, with role context forwarded downstream as headers. The frontend is a <b>React 19 + Vite</b> single-page application with role-based routing.</p>
+    <div class="callout green" style="margin-top:16px">
+      <b>Design philosophy:</b> fail-closed on risk, isolate data per service, validate at the boundary, and never store full card numbers (PAN masking enforced everywhere).
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 2. ARCHITECTURE ════════ -->
+<section id="arch" class="page-break">
+  <div class="sec-kicker">Section 2</div>
+  <div class="sec-title">System Architecture</div>
+  <div class="sec-sub">Service topology, ports, and communication paths</div>
+
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Service</th><th>Port</th><th>Database</th><th>Role</th><th>Calls (Feign)</th></tr></thead>
+      <tbody>
+        <tr><td>🗂️ Eureka Server</td><td class="mono">8761</td><td>—</td><td>Service discovery / registry</td><td>—</td></tr>
+        <tr><td>🔀 API Gateway</td><td class="mono">9090</td><td>—</td><td>JWT auth, routing, rate limiting, CORS</td><td>Auth (validate)</td></tr>
+        <tr><td>🔐 Auth Service</td><td class="mono">9099</td><td class="mono">acquirerx_auth</td><td>Users, JWT, audit, IAM</td><td>—</td></tr>
+        <tr><td>🏪 Merchant Service</td><td class="mono">9091</td><td class="mono">acquirerx_merchant</td><td>Merchants, stores, KYC, pricing, settlement profiles</td><td>—</td></tr>
+        <tr><td>💳 Terminal Service</td><td class="mono">9092</td><td class="mono">acquirerx_terminal</td><td>POS terminals, param profiles, health</td><td>Merchant</td></tr>
+        <tr><td>⚡ Transaction Service</td><td class="mono">9093</td><td class="mono">acquirerx_transaction</td><td>Switch, fees, batches, settlement marking</td><td>Merchant, Risk, Terminal</td></tr>
+        <tr><td>🛡️ Risk Service</td><td class="mono">9094</td><td class="mono">acquirerx_risk</td><td>Rules engine, blacklist, scoring</td><td>Ops</td></tr>
+        <tr><td>💰 Settlement Service</td><td class="mono">9095</td><td class="mono">acquirerx_settlement</td><td>Batches, payouts, adjustments</td><td>Merchant, Transaction, Ops</td></tr>
+        <tr><td>📋 Ops Service</td><td class="mono">9096</td><td class="mono">acquirerx_ops</td><td>Disputes, recon, reports, notifications</td><td>Merchant, Risk, Transaction, Settlement</td></tr>
+        <tr><td>🖥️ Frontend</td><td class="mono">5173</td><td>—</td><td>React 19 SPA</td><td>via Gateway</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="flow-card" style="margin-top:20px">
+    <div class="blk-label">Request Path</div>
+    <div class="enum-row" style="font-size:13px;gap:10px;line-height:2.2">
+      <span class="chip">🖥️ React SPA :5173</span><span class="feign-arrow" style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🔀 API Gateway :9090 <i style="color:var(--muted)">(validate JWT, rate-limit, route)</i></span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🗂️ Eureka resolves service name</span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🎯 Target microservice</span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🗄️ Own MySQL schema</span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 3. STACK ════════ -->
+<section id="stack">
+  <div class="sec-kicker">Section 3</div>
+  <div class="sec-title">Technology Stack</div>
+  <div class="sec-sub">Languages, frameworks, and libraries in use</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Layer</th><th>Technology</th><th>Details</th></tr></thead>
+      <tbody>
+        <tr><td>Language</td><td><span class="chip">Java 21</span></td><td>LTS</td></tr>
+        <tr><td>Core Framework</td><td><span class="chip">Spring Boot 3.3.4</span></td><td>All microservices</td></tr>
+        <tr><td>Service Discovery</td><td><span class="chip">Netflix Eureka</span></td><td>Spring Cloud 2023.0.3</td></tr>
+        <tr><td>Gateway</td><td><span class="chip">Spring Cloud Gateway</span></td><td>Reactive, JWT + rate-limit filters</td></tr>
+        <tr><td>Inter-service</td><td><span class="chip">OpenFeign</span></td><td>Declarative REST clients</td></tr>
+        <tr><td>Resilience</td><td><span class="chip">Resilience4j</span></td><td>Circuit breaker + time limiter, fallbacks</td></tr>
+        <tr><td>Security</td><td><span class="chip">Spring Security</span> <span class="chip">JJWT</span></td><td>HS256, 24h, BCrypt</td></tr>
+        <tr><td>Persistence</td><td><span class="chip">Spring Data JPA</span> <span class="chip">Hibernate</span></td><td>ddl-auto=update, indexes</td></tr>
+        <tr><td>Database</td><td><span class="chip">MySQL 8.4</span></td><td>7 schemas, one per service</td></tr>
+        <tr><td>API Docs</td><td><span class="chip">SpringDoc OpenAPI</span></td><td>Swagger UI per service</td></tr>
+        <tr><td>Monitoring</td><td><span class="chip">Spring Actuator</span></td><td>Health, metrics, CB health indicators</td></tr>
+        <tr><td>Frontend</td><td><span class="chip">React 19</span> <span class="chip">Vite</span> <span class="chip">Bootstrap 5</span></td><td>SPA, 16 API clients</td></tr>
+        <tr><td>FE Forms / HTTP</td><td><span class="chip">React Hook Form</span> <span class="chip">Zod</span> <span class="chip">Axios</span></td><td>Validation + JWT interceptors</td></tr>
+        <tr><td>Build / Deploy</td><td><span class="chip">Maven</span> <span class="chip">Docker</span> <span class="chip">Docker Compose</span></td><td>Multi-module, multi-stage builds</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ════════ 4. GATEWAY ════════ -->
+<section id="gateway" class="page-break">
+  <div class="sec-kicker">Section 4</div>
+  <div class="sec-title">API Gateway &amp; Security</div>
+  <div class="sec-sub">Routing rules, JWT lifecycle, rate limiting, and CORS</div>
+
+  <div class="blk-label">Route Table (base prefix <code>/api/v1</code>)</div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Route</th><th>Target</th><th>Path Predicates</th></tr></thead>
+      <tbody>
+        <tr><td>auth</td><td>AUTH-SERVICE</td><td class="mono">/auth/**</td></tr>
+        <tr><td>iam</td><td>AUTH-SERVICE</td><td class="mono">/iam/**</td></tr>
+        <tr><td>store-terminals</td><td>TERMINAL-SERVICE</td><td class="mono">/stores/*/terminals, /stores/*/terminals/**</td></tr>
+        <tr><td>merchant</td><td>MERCHANT-SERVICE</td><td class="mono">/merchants/**, /stores/**</td></tr>
+        <tr><td>terminal</td><td>TERMINAL-SERVICE</td><td class="mono">/terminals/**</td></tr>
+        <tr><td>transaction</td><td>TRANSACTION-SERVICE</td><td class="mono">/transactions/**, /txns/**, /fee-rules/**</td></tr>
+        <tr><td>risk</td><td>RISK-SERVICE</td><td class="mono">/risk/**</td></tr>
+        <tr><td>settlement</td><td>SETTLEMENT-SERVICE</td><td class="mono">/settlement/**, /payout/**</td></tr>
+        <tr><td>ops</td><td>OPS-SERVICE</td><td class="mono">/disputes/**, /recon/**, /reports/**, /notifications/**</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout"><b>Route ordering matters:</b> <code>store-terminals</code> is declared <i>before</i> the generic <code>merchant</code> route so that <code>/stores/{id}/terminals</code> resolves to the Terminal Service, not the Merchant Service.</div>
+
+  <div class="grid2" style="margin-top:20px">
+    <div class="card">
+      <div class="blk-label">JWT Configuration</div>
+      <div class="chips" style="flex-direction:column;align-items:flex-start;gap:8px">
+        <span class="chip">Algorithm: <b>HS256</b></span>
+        <span class="chip">Expiry: <b>86,400,000 ms (24h)</b></span>
+        <span class="chip mono">Claims: sub, role, userId, iat, exp</span>
+        <span class="chip">Shared secret across all services</span>
+      </div>
+      <div class="blk-label">Open Paths (no JWT)</div>
+      <div class="chips">
+        <span class="chip mono">/auth/login</span><span class="chip mono">/auth/register</span>
+        <span class="chip mono">/auth/validate</span><span class="chip mono">/actuator</span>
+        <span class="chip mono">/eureka</span><span class="chip mono">/swagger-ui</span><span class="chip mono">/v3/api-docs</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="blk-label">Rate Limiting (Token Bucket)</div>
+      <div class="table-wrap" style="margin-top:0;border:none">
+        <table>
+          <thead><tr><th>Tier</th><th>Limit</th><th>Applies To</th></tr></thead>
+          <tbody>
+            <tr><td><span class="badge" style="background:rgba(239,68,68,.15);color:#FCA5A5">strict</span></td><td class="mono">5 / 60s</td><td>login, register</td></tr>
+            <tr><td><span class="badge" style="background:rgba(59,130,246,.15);color:#93C5FD">standard</span></td><td class="mono">60 / 60s</td><td>default</td></tr>
+            <tr><td><span class="badge" style="background:rgba(139,92,246,.15);color:#DDD6FE">lenient</span></td><td class="mono">120 / 60s</td><td>actuator, swagger</td></tr>
+            <tr><td><span class="badge" style="background:rgba(16,185,129,.15);color:#6EE7B7">generous</span></td><td class="mono">300 / 60s</td><td>authorize, txns/from-auth</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow-card" style="margin-top:20px">
+    <div class="blk-label">JWT Lifecycle</div>
+    <div class="enum-row" style="font-size:13px;gap:10px;line-height:2.4">
+      <span class="chip">👤 POST /auth/login</span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🔐 Auth verifies (BCrypt) + issues JWT</span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">📤 Client sends Bearer token</span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🔀 Gateway validates + extracts role</span><span style="color:var(--accent);font-weight:700">→</span>
+      <span class="chip">🏠 Service enforces RBAC via header</span>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 5. AUTH ════════ -->
+<section id="auth" class="page-break">
+  <div class="sec-kicker">Section 5</div>
+  <div class="sec-title">Auth Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(59,130,246,.06)">
+      <div class="svc-ic" style="background:rgba(59,130,246,.15)">🔐</div>
+      <div><h3 style="color:#BFDBFE">Auth Service</h3><div class="meta">Users · JWT · Audit · IAM self-service</div></div>
+      <div class="port" style="background:rgba(59,130,246,.15);color:#93C5FD">:9099</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Entities</div>
+      <div class="grid2">
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">User → table app_user</div>
+          <div class="fields">
+            <div class="field"><span class="fn">userId</span><span class="ft">Long PK</span></div>
+            <div class="field"><span class="fn">username</span><span class="ft">unique</span></div>
+            <div class="field"><span class="fn">password</span><span class="ft">BCrypt</span></div>
+            <div class="field"><span class="fn">role</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">email</span><span class="ft">unique</span></div>
+            <div class="field"><span class="fn">name</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">phone</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">enum</span></div>
+            <div class="field"><span class="fn">createdAt</span><span class="ft">DateTime</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">AuditLog → table audit_log</div>
+          <div class="fields">
+            <div class="field"><span class="fn">auditId</span><span class="ft">Long PK</span></div>
+            <div class="field"><span class="fn">actorUsername</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">action</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">targetType</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">targetId</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">details</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">ipAddress</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">performedAt</span><span class="ft">DateTime</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="blk-label">Enums &amp; Roles</div>
+      <div class="enum-row" style="margin-bottom:8px"><span class="nm">Status</span><span class="ev">ACTIVE</span><span class="ev">INACTIVE</span><span class="ev">PENDING</span></div>
+      <div class="enum-row"><span class="nm">Roles</span><span class="ev">ADMIN</span><span class="ev">RISK</span><span class="ev">DISPUTES</span><span class="ev">RECON</span><span class="ev">MERCHANT_OPS</span><span class="ev">POS_OPS</span></div>
+
+      <div class="blk-label">Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/auth/register</td><td>Register user (uniqueness check, BCrypt, audit)</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/auth/login</td><td>Verify creds + status, issue JWT, audit</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/auth/validate</td><td>Validate JWT (used by Gateway)</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/auth/users · /auth/users/{id}</td><td>List (paged) / fetch by id</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/auth/users/search</td><td>Filter by username, email, role, status</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/auth/users/{id}/deactivate · /reactivate · /role</td><td>Status &amp; role management (role validated against allowed set)</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/auth/audit · /audit/actor/{username}</td><td>Audit log retrieval</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/iam/me</td><td>Current user profile (from JWT)</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/iam/me</td><td>Update email / name / phone</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/iam/me/change-password</td><td>Verify current → set new (BCrypt)</td></tr>
+        </tbody></table>
+      </div>
+      <div class="callout">Every sensitive action (register, login, role change, deactivate) writes an <b>AuditLog</b> row with actor, action, target, IP and timestamp.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 6. MERCHANT ════════ -->
+<section id="merchant" class="page-break">
+  <div class="sec-kicker">Section 6</div>
+  <div class="sec-title">Merchant Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(16,185,129,.06)">
+      <div class="svc-ic" style="background:rgba(16,185,129,.15)">🏪</div>
+      <div><h3 style="color:#A7F3D0">Merchant Service</h3><div class="meta">Merchants · Stores · KYC · Pricing · Settlement Profiles</div></div>
+      <div class="port" style="background:rgba(16,185,129,.15);color:#6EE7B7">:9091</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Entities (4)</div>
+      <div class="chips" style="margin-bottom:10px">
+        <span class="chip mono">Merchant</span><span class="chip mono">MerchantKYC</span>
+        <span class="chip mono">PricingModel</span><span class="chip mono">SettlementProfile</span>
+      </div>
+      <div class="grid2">
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">Merchant → table merchant</div>
+          <div class="fields">
+            <div class="field"><span class="fn">merchantId</span><span class="ft">Long PK</span></div>
+            <div class="field"><span class="fn">legalName</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">doingBusinessAs</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">mcc</span><span class="ft">4-digit</span></div>
+            <div class="field"><span class="fn">contactInfo</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">riskLevel</span><span class="ft">enum</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">enum</span></div>
+            <div class="field"><span class="fn">createdAt</span><span class="ft">@PrePersist</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">PricingModel → pricing_model</div>
+          <div class="fields">
+            <div class="field"><span class="fn">pricingId</span><span class="ft">Long PK</span></div>
+            <div class="field"><span class="fn">mdrPct</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">perTxnFee</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">modelType</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">effectiveFrom</span><span class="ft">Date</span></div>
+            <div class="field"><span class="fn">effectiveTo</span><span class="ft">Date</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">String</span></div>
+          </div>
+          <div class="chip mono" style="margin:10px 0 8px;display:inline-block">SettlementProfile → settlement_profile</div>
+          <div class="fields">
+            <div class="field"><span class="fn">settleProfileId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">settlementCycle</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">bankAccountRef</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">reservePct</span><span class="ft">Double</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="blk-label">Enums</div>
+      <div class="enum-row" style="margin-bottom:8px"><span class="nm">RiskLevel</span><span class="ev">LOW</span><span class="ev">MEDIUM</span><span class="ev">HIGH</span><span class="ev">CRITICAL</span></div>
+      <div class="enum-row"><span class="nm">Status</span><span class="ev">ACTIVE</span><span class="ev">INACTIVE</span><span class="ev">PENDING</span><span class="ev">SUSPENDED</span></div>
+
+      <div class="blk-label">Key Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/merchants</td><td>Create (status defaults PENDING, duplicate legalName check)</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/merchants · /{id} · /status/{status} · /stats</td><td>List / fetch / filter / dashboard stats</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/merchants/search</td><td>Dynamic JPQL filter (IS NULL OR pattern)</td></tr>
+          <tr><td><span class="m m-put">PUT</span></td><td class="mono">/merchants/{id}</td><td>Full update</td></tr>
+          <tr><td><span class="m m-del">DEL</span></td><td class="mono">/merchants/{id}</td><td>@Transactional cascade delete (KYC, pricing, profiles, stores)</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/merchants/{id}/status</td><td>Status-only change</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/merchants/onboarding/kyc</td><td>Submit KYC → verify/reject endpoints</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/merchants/onboarding/pricing · /settlement-profile</td><td>Pricing &amp; settlement profile management</td></tr>
+        </tbody></table>
+      </div>
+      <div class="callout green">Onboarding workflow: a new merchant starts <b>PENDING</b>, submits KYC, gets a pricing model + settlement profile, then is moved to <b>ACTIVE</b> before transacting.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 7. TERMINAL ════════ -->
+<section id="terminal" class="page-break">
+  <div class="sec-kicker">Section 7</div>
+  <div class="sec-title">Terminal Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(139,92,246,.06)">
+      <div class="svc-ic" style="background:rgba(139,92,246,.15)">💳</div>
+      <div><h3 style="color:#DDD6FE">Terminal Service</h3><div class="meta">POS Terminals · Parameter Profiles · Health Monitoring</div></div>
+      <div class="port" style="background:rgba(139,92,246,.15);color:#DDD6FE">:9092</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Entities (3)</div>
+      <div class="grid3">
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">Terminal</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">terminalId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">tid</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">brandModel</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">capability</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">storeId</span><span class="ft">FK</span></div>
+            <div class="field"><span class="fn">merchantId</span><span class="ft">Long</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">enum</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">ParamProfile</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">paramProfileId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">name</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">paramsJson</span><span class="ft">TEXT</span></div>
+            <div class="field"><span class="fn">version</span><span class="ft">Integer</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">String</span></div>
+          </div>
+        </div>
+        <div>
+          <div class="chip mono" style="margin-bottom:8px;display:inline-block">TerminalHealth</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">healthId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">lastSeen</span><span class="ft">DateTime</span></div>
+            <div class="field"><span class="fn">batteryPct</span><span class="ft">Integer</span></div>
+            <div class="field"><span class="fn">signalStrength</span><span class="ft">Integer</span></div>
+            <div class="field"><span class="fn">firmwareVersion</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">ONLINE/OFFLINE</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="blk-label">Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/stores/{storeId}/terminals</td><td>Provision terminal under a store (validates store via Feign)</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/stores/{storeId}/terminals · /terminals · /terminals/{id}</td><td>List by store / all / by id</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/terminals/search</td><td>Filter by tid, status, merchant</td></tr>
+          <tr><td><span class="m m-put">PUT</span></td><td class="mono">/terminals/{id}</td><td>Update</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/terminals/{id}/status</td><td>Activate / deactivate</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/terminals/stats</td><td>Counts + health metrics</td></tr>
+        </tbody></table>
+      </div>
+
+      <div class="blk-label">Feign Clients</div>
+      <div class="feign"><span class="m m-get">GET</span><span class="mono">/merchants/{merchantId}</span><span class="arrow">→</span><span class="tgt" style="color:#A7F3D0">Merchant Service</span><span class="fb">fallback: MerchantServiceClientFallback</span></div>
+      <div class="feign"><span class="m m-get">GET</span><span class="mono">/stores/{storeId}</span><span class="arrow">→</span><span class="tgt" style="color:#A7F3D0">Merchant Service</span><span class="fb">fallback present</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 8. TRANSACTION ════════ -->
+<section id="transaction" class="page-break">
+  <div class="sec-kicker">Section 8</div>
+  <div class="sec-title">Transaction Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(245,158,11,.06)">
+      <div class="svc-ic" style="background:rgba(245,158,11,.15)">⚡</div>
+      <div><h3 style="color:#FDE68A">Transaction Service</h3><div class="meta">Core POS Switch · Fees · Batches · Idempotency</div></div>
+      <div class="port" style="background:rgba(245,158,11,.15);color:#FDE68A">:9093</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/txns/from-auth/{authId}</td><td>Create txn from authorization — supports <b>Idempotency-Key</b> header</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/txns/{txnId} · /txns/by-auth/{authId}</td><td>Fetch with fee breakdown</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/txns · /txns/all · /txns/merchant/{merchantId}</td><td>Listing &amp; reconciliation feeds</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/txns/search</td><td>Filter by merchant, date, amount, status</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/merchants/{merchantId}/fee-summary</td><td>Aggregated fees per merchant</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/txns/merchant/{merchantId}/unsettled</td><td>Unsettled txns (used by Settlement)</td></tr>
+          <tr><td><span class="m m-put">PUT</span></td><td class="mono">/txns/merchant/{merchantId}/mark-settled</td><td>Batch-mark as settled</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/txns/stats</td><td>Dashboard statistics</td></tr>
+        </tbody></table>
+      </div>
+
+      <div class="blk-label">Feign Clients (3) — all with Resilience4j circuit breakers</div>
+      <div class="feign"><span class="m m-post">POST</span><span class="mono">/risk/check</span><span class="arrow">→</span><span class="tgt" style="color:#FECACA">Risk Service</span><span class="fb">fallback → BLOCK (fail-closed)</span></div>
+      <div class="feign"><span class="m m-get">GET</span><span class="mono">/merchants/{merchantId}</span><span class="arrow">→</span><span class="tgt" style="color:#A7F3D0">Merchant Service</span><span class="fb">MerchantServiceClientFallback</span></div>
+      <div class="feign"><span class="m m-get">GET</span><span class="mono">terminal lookup</span><span class="arrow">→</span><span class="tgt" style="color:#DDD6FE">Terminal Service</span><span class="fb">TerminalServiceClientFallback</span></div>
+
+      <div class="callout red"><b>Fail-closed risk policy:</b> if the Risk Service is unavailable, the circuit-breaker fallback returns <b>BLOCK</b>. A blocked sale is recoverable; an approved fraudulent transaction is not.</div>
+      <div class="callout"><b>Idempotency:</b> <code>POST /txns/from-auth/{authId}</code> reads an <code>Idempotency-Key</code> and replies with header <code>Idempotent-Replayed: true|false</code>, preventing duplicate transactions on client retries.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 9. RISK ════════ -->
+<section id="risk" class="page-break">
+  <div class="sec-kicker">Section 9</div>
+  <div class="sec-title">Risk Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(239,68,68,.06)">
+      <div class="svc-ic" style="background:rgba(239,68,68,.15)">🛡️</div>
+      <div><h3 style="color:#FECACA">Risk Service</h3><div class="meta">Rules Engine · Blacklist · Real-time Scoring</div></div>
+      <div class="port" style="background:rgba(239,68,68,.15);color:#FECACA">:9094</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Entities (3)</div>
+      <div class="grid3">
+        <div><div class="chip mono" style="margin-bottom:8px;display:inline-block">RiskRule</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">riskRuleId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">name</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">conditionType</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">maxAmount</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">action</span><span class="ft">A/R/B</span></div>
+            <div class="field"><span class="fn">priority</span><span class="ft">Integer</span></div>
+            <div class="field"><span class="fn">active</span><span class="ft">Boolean</span></div>
+          </div>
+        </div>
+        <div><div class="chip mono" style="margin-bottom:8px;display:inline-block">Blacklist</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">blacklistId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">type</span><span class="ft">PAN/TID/MID</span></div>
+            <div class="field"><span class="fn">value</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">reason</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">active</span><span class="ft">Boolean</span></div>
+            <div class="field"><span class="fn">addedBy</span><span class="ft">String</span></div>
+          </div>
+        </div>
+        <div><div class="chip mono" style="margin-bottom:8px;display:inline-block">RiskEvent</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">riskEventId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">txnId</span><span class="ft">Long</span></div>
+            <div class="field"><span class="fn">score</span><span class="ft">Integer</span></div>
+            <div class="field"><span class="fn">result</span><span class="ft">A/R/B</span></div>
+            <div class="field"><span class="fn">pan</span><span class="ft">masked</span></div>
+            <div class="field"><span class="fn">eventDate</span><span class="ft">DateTime</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="blk-label">Decision Outcomes</div>
+      <div class="pill-row">
+        <span class="pill" style="background:rgba(16,185,129,.1);border-color:#10B981;color:#6EE7B7">ALLOW</span>
+        <span class="pill" style="background:rgba(245,158,11,.1);border-color:#F59E0B;color:#FDE68A">REVIEW</span>
+        <span class="pill" style="background:rgba(239,68,68,.1);border-color:#EF4444;color:#FECACA">BLOCK</span>
+      </div>
+      <div class="blk-label">Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/risk/check</td><td>Evaluate (amount, panMasked, tid) → score + decision</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/risk/rules</td><td>Create rule (priority-ordered)</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/risk/rules/{id}/deactivate</td><td>Disable rule</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/risk/blacklist</td><td>Add PAN/TID/MID</td></tr>
+          <tr><td><span class="m m-del">DEL</span></td><td class="mono">/risk/blacklist/{id}</td><td>Deactivate entry</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/risk/events · /risk/summary</td><td>Event log + summary</td></tr>
+        </tbody></table>
+      </div>
+      <div class="callout"><b>checkRisk() logic:</b> first checks blacklist (terminal + PAN), then applies active rules in priority order, returning the strongest action with a computed score. Every evaluation is persisted as a <b>RiskEvent</b>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 10. SETTLEMENT ════════ -->
+<section id="settlement" class="page-break">
+  <div class="sec-kicker">Section 10</div>
+  <div class="sec-title">Settlement Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(20,184,166,.06)">
+      <div class="svc-ic" style="background:rgba(20,184,166,.15)">💰</div>
+      <div><h3 style="color:#99F6E4">Settlement Service</h3><div class="meta">Settlement Batches · Payouts · Adjustments</div></div>
+      <div class="port" style="background:rgba(20,184,166,.15);color:#99F6E4">:9095</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Entities (3)</div>
+      <div class="grid3">
+        <div><div class="chip mono" style="margin-bottom:8px;display:inline-block">SettlementBatch</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">settleBatchId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">merchantId</span><span class="ft">Long</span></div>
+            <div class="field"><span class="fn">grossAmount</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">totalFees</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">schemeFees</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">interchangeFees</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">acquirerMarkups</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">adjustmentTotal</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">netAmount</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">READY/PAID/ON_HOLD</span></div>
+          </div>
+        </div>
+        <div><div class="chip mono" style="margin-bottom:8px;display:inline-block">Payout</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">payoutId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">bankAccountRef</span><span class="ft">String</span></div>
+            <div class="field"><span class="fn">amount</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">INITIATED/POSTED/COMPLETED</span></div>
+            <div class="field"><span class="fn">payoutDate</span><span class="ft">DateTime</span></div>
+          </div>
+        </div>
+        <div><div class="chip mono" style="margin-bottom:8px;display:inline-block">Adjustment</div>
+          <div class="fields" style="grid-template-columns:1fr">
+            <div class="field"><span class="fn">adjustmentId</span><span class="ft">PK</span></div>
+            <div class="field"><span class="fn">merchantId</span><span class="ft">Long</span></div>
+            <div class="field"><span class="fn">amount</span><span class="ft">Decimal</span></div>
+            <div class="field"><span class="fn">type</span><span class="ft">CHARGEBACK/REFUND/REVERSAL</span></div>
+            <div class="field"><span class="fn">status</span><span class="ft">APPLIED/SETTLED</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="blk-label">Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/settlement/merchant/{merchantId}</td><td>Run settlement (the core <code>settle()</code> method)</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/settlement/payout/{settleBatchId}</td><td>Process payout</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/settlement/adjustments</td><td>Create adjustment</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/settlement · /merchant/{id} · /summary/merchant/{id} · /stats</td><td>Listing, summaries &amp; stats</td></tr>
+        </tbody></table>
+      </div>
+      <div class="blk-label">Feign Clients</div>
+      <div class="feign"><span class="m m-get">GET</span><span class="mono">/txns/merchant/{id}/unsettled</span><span class="arrow">→</span><span class="tgt" style="color:#FDE68A">Transaction</span><span class="fb">fallback present</span></div>
+      <div class="feign"><span class="m m-put">PUT</span><span class="mono">/txns/merchant/{id}/mark-settled</span><span class="arrow">→</span><span class="tgt" style="color:#FDE68A">Transaction</span><span class="fb">fallback present</span></div>
+      <div class="feign"><span class="m m-get">GET</span><span class="mono">/merchants/{id}</span><span class="arrow">→</span><span class="tgt" style="color:#A7F3D0">Merchant</span><span class="fb">fallback present</span></div>
+      <div class="feign"><span class="m m-post">POST</span><span class="mono">notification</span><span class="arrow">→</span><span class="tgt" style="color:#C7D2FE">Ops</span><span class="fb">OpsServiceClientFallback</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 11. OPS ════════ -->
+<section id="ops" class="page-break">
+  <div class="sec-kicker">Section 11</div>
+  <div class="sec-title">Ops Service Implementation</div>
+
+  <div class="svc-block">
+    <div class="svc-head" style="background:rgba(99,102,241,.06)">
+      <div class="svc-ic" style="background:rgba(99,102,241,.15)">📋</div>
+      <div><h3 style="color:#C7D2FE">Ops Service</h3><div class="meta">Disputes · Reconciliation · Reports · Notifications</div></div>
+      <div class="port" style="background:rgba(99,102,241,.15);color:#C7D2FE">:9096</div>
+    </div>
+    <div class="svc-body">
+      <div class="blk-label">Enums</div>
+      <div class="enum-row" style="margin-bottom:8px"><span class="nm">DisputeStatus</span><span class="ev">OPEN</span><span class="ev">CLOSED</span></div>
+      <div class="enum-row"><span class="nm">DisputeStage</span><span class="ev">RETRIEVAL</span><span class="ev">CHARGEBACK</span><span class="ev">REPRESENTMENT</span><span class="ev">ARBITRATION</span></div>
+
+      <div class="blk-label">Dispute Endpoints</div>
+      <div class="table-wrap" style="margin-top:0">
+        <table><tbody>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/disputes</td><td>Open dispute (fetches txn via Feign, prevents duplicates, stage=RETRIEVAL)</td></tr>
+          <tr><td><span class="m m-get">GET</span></td><td class="mono">/disputes · /{id} · /open · /stage/{stage} · /stats</td><td>Listing, filtering, statistics</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/disputes/search</td><td>Filter by stage, status, reason, date, merchant</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/disputes/{id}/advance</td><td>RETRIEVAL → CHARGEBACK → REPRESENTMENT → ARBITRATION</td></tr>
+          <tr><td><span class="m m-patch">PATCH</span></td><td class="mono">/disputes/{id}/close</td><td>Close with closedDate</td></tr>
+          <tr><td><span class="m m-post">POST</span></td><td class="mono">/disputes/documents · /disputes/actions</td><td>Attach evidence / log actions</td></tr>
+        </tbody></table>
+      </div>
+      <div class="blk-label">Feign Clients (5)</div>
+      <div class="chips">
+        <span class="chip">Transaction (getTxnById)</span><span class="chip">Merchant</span><span class="chip">Risk</span>
+        <span class="chip">SettlementStats</span><span class="chip">TxnStats</span>
+      </div>
+      <div class="callout"><b>getDisputeStats()</b> computes totals by status/stage, plus deadline analytics — counts of expired deadlines and disputes within 3 days, logging warnings when thresholds are breached.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ════════ 12. TXN FLOW ════════ -->
+<section id="txnflow" class="page-break">
+  <div class="sec-kicker">Section 12</div>
+  <div class="sec-title">Transaction Authorization Flow</div>
+  <div class="sec-sub">End-to-end path of a single card payment</div>
+  <div class="flow-card">
+    <div class="fstep"><div class="fnum">1</div><div class="fbody"><h4>POS sends authorization</h4><p>Terminal posts masked PAN, amount, currency, TID through the API Gateway.</p></div></div>
+    <div class="fstep"><div class="fnum">2</div><div class="fbody"><h4>Gateway validates JWT</h4><p>Token verified, role &amp; username extracted and forwarded as headers; request routed to Transaction Service.</p></div></div>
+    <div class="fstep"><div class="fnum">3</div><div class="fbody"><h4>Validate merchant &amp; terminal</h4><p>Feign calls to Merchant and Terminal services confirm both are active. Circuit-breaker fallbacks decline on failure.</p></div></div>
+    <div class="fstep"><div class="fnum">4</div><div class="fbody"><h4>Risk evaluation (fail-closed)</h4><p>POST /risk/check returns ALLOW / REVIEW / BLOCK. If Risk is down, fallback returns BLOCK.</p>
+      <div class="pill-row"><span class="pill" style="border-color:#10B981;color:#6EE7B7">ALLOW</span><span class="pill" style="border-color:#F59E0B;color:#FDE68A">REVIEW</span><span class="pill" style="border-color:#EF4444;color:#FECACA">BLOCK</span></div></div></div>
+    <div class="fstep"><div class="fnum">5</div><div class="fbody"><h4>Fee calculation</h4><p>MDR = interchange + scheme + acquirer markup, stored on the transaction for settlement.</p></div></div>
+    <div class="fstep"><div class="fnum">6</div><div class="fbody"><h4>Persist &amp; respond</h4><p>Transaction saved (idempotent), result returned to POS. Idempotency-Key prevents duplicate creation.</p></div></div>
+    <div class="fstep"><div class="fnum">7</div><div class="fbody"><h4>Settlement readiness</h4><p>Unsettled transactions accumulate until the Settlement Service picks them up for the merchant.</p></div></div>
+  </div>
+</section>
+
+<!-- ════════ 13. SETTLE FLOW ════════ -->
+<section id="settleflow">
+  <div class="sec-kicker">Section 13</div>
+  <div class="sec-title">Settlement Flow — settle()</div>
+  <div class="sec-sub">How approved transactions become merchant payouts</div>
+  <div class="flow-card">
+    <div class="fstep"><div class="fnum">1</div><div class="fbody"><h4>Fetch unsettled transactions</h4><p>Settlement calls <code>GET /txns/merchant/{id}/unsettled</code> on Transaction Service.</p></div></div>
+    <div class="fstep"><div class="fnum">2</div><div class="fbody"><h4>Guard: no open POS batches</h4><p>Validates there are no open batches before settling, via the Transaction Service.</p></div></div>
+    <div class="fstep"><div class="fnum">3</div><div class="fbody"><h4>Aggregate amounts &amp; fees</h4><p>Computes grossAmount, schemeFees, interchangeFees, acquirerMarkups, totalFees.</p></div></div>
+    <div class="fstep"><div class="fnum">4</div><div class="fbody"><h4>Apply adjustments</h4><p>Pending CHARGEBACK / REFUND / REVERSAL adjustments are applied to the net.</p></div></div>
+    <div class="fstep"><div class="fnum">5</div><div class="fbody"><h4>Create batch + payout</h4><p>SettlementBatch saved (status PAID) and a Payout (status POSTED) is generated to the bank account ref.</p></div></div>
+    <div class="fstep"><div class="fnum">6</div><div class="fbody"><h4>Mark settled + notify</h4><p>Calls <code>markTxnsSettled()</code> on Transaction, then sends a notification via the Ops Service.</p></div></div>
+  </div>
+</section>
+
+<!-- ════════ 14. FRONTEND ════════ -->
+<section id="frontend" class="page-break">
+  <div class="sec-kicker">Section 14</div>
+  <div class="sec-title">Frontend Implementation</div>
+  <div class="sec-sub">React 19 + Vite single-page application (port 5173)</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="blk-label">Pages (src/pages)</div>
+      <div class="chips">
+        <span class="chip">auth</span><span class="chip">dashboard</span><span class="chip">merchant</span><span class="chip">stores</span>
+        <span class="chip">terminal</span><span class="chip">transaction</span><span class="chip">risk</span><span class="chip">settlements</span>
+        <span class="chip">dispute</span><span class="chip">recon</span><span class="chip">reports</span><span class="chip">notifications</span>
+        <span class="chip">profile</span><span class="chip">admin</span><span class="chip">search</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="blk-label">API Clients (src/api) — 16 files</div>
+      <div class="chips">
+        <span class="chip mono">authApi</span><span class="chip mono">merchantApi</span><span class="chip mono">terminalApi</span>
+        <span class="chip mono">transactionApi</span><span class="chip mono">settlementApi</span><span class="chip mono">riskApi</span>
+        <span class="chip mono">disputeApi</span><span class="chip mono">storeApi</span><span class="chip mono">userApi</span>
+        <span class="chip mono">reconApi</span><span class="chip mono">reportsApi</span><span class="chip mono">notificationApi</span>
+        <span class="chip mono">feeRulesApi</span><span class="chip mono">statsApi</span><span class="chip mono">globalSearchApi</span>
+        <span class="chip mono">axiosConfig</span>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="blk-label">Authentication &amp; Routing</div>
+    <ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:8px">
+      <li>🔑 JWT stored in <code>localStorage.ax_token</code>; decoded for userId, username, role, name, email.</li>
+      <li>🛡️ <b>AuthContext</b> validates token expiry on mount; roles drive route guards (PrivateRoute / RoleRoute).</li>
+      <li>📤 Axios request interceptor injects <code>Authorization: Bearer &lt;token&gt;</code>.</li>
+      <li>🚪 Response interceptor: on 401 → clears token, stores <code>returnTo</code>, redirects to /login.</li>
+      <li>🔔 Errors auto-mapped to toast notifications unless <code>suppressToast</code> is set.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ════════ 15. PATTERNS ════════ -->
+<section id="patterns">
+  <div class="sec-kicker">Section 15</div>
+  <div class="sec-title">Cross-Cutting Patterns</div>
+  <div class="sec-sub">Shared design decisions applied across services</div>
+  <div class="grid3">
+    <div class="card"><div style="font-weight:700;color:#FECACA;margin-bottom:6px">🔴 Fail-Closed Risk</div><p style="font-size:13px;color:var(--muted)">If Risk Service is unreachable, the transaction is BLOCKED. Security &gt; availability.</p></div>
+    <div class="card"><div style="font-weight:700;color:#93C5FD;margin-bottom:6px">🔵 Header-Based Auth</div><p style="font-size:13px;color:var(--muted)">JWT validated once at the gateway; user context flows downstream as headers.</p></div>
+    <div class="card"><div style="font-weight:700;color:#6EE7B7;margin-bottom:6px">🟢 Database-per-Service</div><p style="font-size:13px;color:var(--muted)">7 isolated MySQL schemas; services never share tables.</p></div>
+    <div class="card"><div style="font-weight:700;color:#DDD6FE;margin-bottom:6px">🟣 Circuit Breakers</div><p style="font-size:13px;color:var(--muted)">Resilience4j on every Feign client — 10-call window, 50% threshold, 30s open, 3 half-open trials, 3s time limit.</p></div>
+    <div class="card"><div style="font-weight:700;color:#FDE68A;margin-bottom:6px">🟡 PAN Masking</div><p style="font-size:13px;color:var(--muted)">Full card numbers never stored; MaskedPanSerializer + regex validation on DTOs.</p></div>
+    <div class="card"><div style="font-weight:700;color:#99F6E4;margin-bottom:6px">🩵 Idempotency</div><p style="font-size:13px;color:var(--muted)">Idempotency-Key on transaction creation prevents duplicates on retry.</p></div>
+    <div class="card"><div style="font-weight:700;color:#C7D2FE;margin-bottom:6px">⚪ Standard Response</div><p style="font-size:13px;color:var(--muted)">All endpoints wrap output in <code>ApiResponse&lt;T&gt;</code> (message + data).</p></div>
+    <div class="card"><div style="font-weight:700;color:#A7F3D0;margin-bottom:6px">🟩 Pagination + Sort Guard</div><p style="font-size:13px;color:var(--muted)">PaginationParams validates sort fields against an allowed set.</p></div>
+    <div class="card"><div style="font-weight:700;color:#FCA5A5;margin-bottom:6px">🟥 Global Exception Handling</div><p style="font-size:13px;color:var(--muted)">Each service has a GlobalExceptionHandler for consistent error payloads.</p></div>
+  </div>
+</section>
+
+<!-- ════════ 16. DEPLOY ════════ -->
+<section id="deploy">
+  <div class="sec-kicker">Section 16</div>
+  <div class="sec-title">Deployment</div>
+  <div class="sec-sub">Containerisation and orchestration</div>
+  <div class="grid2">
+    <div class="card">
+      <div class="blk-label">Docker Compose Services</div>
+      <div class="chips">
+        <span class="chip mono">mysql:3306</span><span class="chip mono">eureka:8761</span><span class="chip mono">api-gateway:9090</span>
+        <span class="chip mono">auth:9099</span><span class="chip mono">merchant:9091</span><span class="chip mono">terminal:9092</span>
+        <span class="chip mono">transaction:9093</span><span class="chip mono">risk:9094</span><span class="chip mono">settlement:9095</span>
+        <span class="chip mono">ops:9096</span><span class="chip mono">frontend:5173</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="blk-label">Shared Environment</div>
+      <ul style="list-style:none;padding:0;display:flex;flex-direction:column;gap:7px;font-size:13px">
+        <li><code>JWT_SECRET</code> — shared across all services</li>
+        <li><code>JWT_EXPIRATION</code> = 86400000</li>
+        <li><code>EUREKA_CLIENT_SERVICEURL_DEFAULTZONE</code> = http://eureka:8761/eureka/</li>
+        <li><code>SPRING_DATASOURCE_*</code> — per-service DB credentials</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout">Each service uses a multi-stage Dockerfile (Maven build → slim runtime). Services declare healthcheck dependencies on Eureka and MySQL so they start in the correct order.</div>
+</section>
+
+</div>
+
+<div class="footer">
+  <b>AcquirerX — Implementation Report</b><br/>
+  Java 21 · Spring Boot 3.3 · Spring Cloud · MySQL 8.4 · React 19 · Docker<br/>
+  9 Microservices · 7 Databases · 90+ Endpoints · Complete Payment Lifecycle<br/>
+  <span style="font-size:11px">Prepared by Valesh Chandrakar · 29 May 2026</span>
+</div>
+
+<script>
+  document.querySelectorAll('a[href^="#"]').forEach(a=>{
+    a.addEventListener('click',e=>{e.preventDefault();
+      const el=document.querySelector(a.getAttribute('href'));
+      if(el) el.scrollIntoView({behavior:'smooth',block:'start'});});
+  });
+</script>
+</body>
+</html>
